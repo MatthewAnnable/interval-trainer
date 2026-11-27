@@ -242,7 +242,7 @@
   <section id="fStart">
     <div class="levels" id="fLevels"></div>
     <div class="card">
-      <p class="hint" style="margin:0">Level 1 has the four intervals from Hear level 1, each three times. Level 2 adds the rest of the major scale. Later levels pick at random, so any interval can come up at any time. There's a new root each time. Any place on the neck with the right note counts. You get three tries at each one. There's no timer, so take as long as you like and replay as often as you need.</p>
+      <p class="hint" style="margin:0">Level 1 has the four intervals from Hear level 1, each three times. Level 2 adds the rest of the major scale. Later levels pick at random, so any interval can come up at any time. Sing the second note back before you tap. There's a new root each time. Any place on the neck with the right note counts. You get three tries at each one. There's no timer, so take as long as you like and replay as often as you need.</p>
       <p class="hint narrow-only">On a phone, turn it sideways for a bigger fretboard.</p>
     </div>
     <button class="big" id="fGo">Start the test</button>
@@ -621,7 +621,7 @@ function renderStart() {
   $("startHint").textContent = (level.key
     ? "Ten questions, each with two notes from the scale picked at random. The number on each answer is its place in the scale."
     : `${HEAR_Q} questions picked at random, so any interval can come up at any time, even more than once.`)
-    + " You get three tries at each one. There's no timer, so take as long as you like and replay as often as you need.";
+    + " Sing what you heard before you answer: it's the quickest way to make an interval stick. You get three tries at each one. There's no timer, so take as long as you like and replay as often as you need.";
 }
 
 function renderLevels() {
@@ -731,7 +731,7 @@ function nextQuestion() {
     seq = [TONIC, TONIC + q[0], TONIC + q[1]];
     picks = [null, null]; locked = [false, false]; wrongMarks = [];
     renderPicks();
-    setMsg("", "How far are notes 2 and 3 from the C? Tap them in order.");
+    setMsg("", "Sing the three notes back. Then tap how far notes 2 and 3 are from the C, in order.");
   } else {
     qdir = level.dir;
     // Both notes between A2 and C5, so it all stays in a comfy guitar range
@@ -741,7 +741,7 @@ function nextQuestion() {
     seq = [start, start + off];
     document.querySelectorAll(".ans").forEach(b => { b.className = "ans"; b.disabled = false; });
     $("seq").hidden = true;
-    setMsg("", "Which interval is it?");
+    setMsg("", "Sing the second note back, then pick the interval.");
   }
   playQ();
 }
@@ -1241,7 +1241,7 @@ function fNextQ() {
   $("fProgress").textContent = `Question ${fi + 1} of ${fQueue.length}`;
   $("fBar").style.width = (fi / fQueue.length * 100) + "%";
   $("fRootLine").innerHTML = `Root: <b>${noteOf(fPitch(fRoot.r, fRoot.f))}</b> <span class="progress">(${STRING_NAME[fRoot.r]} string, ${fretWord(fRoot.f)})</span>`;
-  fMsg("", "Listen, then tap the second note on the fretboard.");
+  fMsg("", "Listen, sing the second note back, then tap it on the fretboard.");
   drawBoard();
   fPlay();
 }
@@ -1602,7 +1602,7 @@ function pNextQ() {
   $("pProgress").textContent = `Interval ${pi + 1} of ${pQueue.length}`;
   $("pBar").style.width = (pi / pQueue.length * 100) + "%";
   $("pAsk").innerHTML = `<span class="lchip">${DEG[pN]}</span><span>Play the <b>${name(pN)}</b> above ${noteOf(pRootM())}</span>`;
-  pMsg("", `<span class="listen"></span>That note was the root, ${noteOf(pRootM())}. Now play the ${name(pN)} on your guitar. Listening…`);
+  pMsg("", `<span class="listen"></span>That note was the root, ${noteOf(pRootM())}. Hear the ${name(pN)} in your head, then play it on your guitar. Listening…`);
   pDraw();
   pPlayRoot();
 }
@@ -1769,7 +1769,7 @@ function eNextQ(keepRoot) {
   $("eBar").style.width = (ei / eQueue.length * 100) + "%";
   $("eRootLine").innerHTML = `Root: <b>${noteOf(eRootM())}</b> <span class="progress">(${STRING_NAME[eRoot.r]} string, ${fretWord(eRoot.f)})</span>`;
   eRenderSeq();
-  eMsg("", `<span class="listen"></span>Listen to the two notes. Then play the root, ${noteOf(eRootM())}, and the note you heard after it.`);
+  eMsg("", `<span class="listen"></span>Listen to the two notes and sing the second one back. Then play the root, ${noteOf(eRootM())}, and the note you heard after it.`);
   eDraw();
   ePlayPair();
 }
