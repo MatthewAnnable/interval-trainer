@@ -470,18 +470,31 @@ const INTERVALS = [
 ];
 
 // One numbered path, easiest first, with no other settings to choose (Matthew, 03/11/2026).
-// Levels 3 and 4 play three notes in a key. Both answers are measured from the
-// first note (always the tonic), and the student taps them in the order heard.
+// Staged by the Learn tab's colours (27/11/2026): the intervals in both scales,
+// then the major-only ones (= the whole major scale), then the minor-only ones,
+// then the two in neither. Each key level comes straight after the scale it uses,
+// and going down starts once the major scale is in.
+// Key levels play a chord for the key, then three notes. Both answers are measured
+// from the first note (always the tonic), and the student taps them in the order heard.
+const SHARED = [2,5,7,12], MAJ = [2,4,5,7,9,11,12], MAJMIN = [2,3,4,5,7,8,9,10,11,12],
+  ALL_IV = [1,2,3,4,5,6,7,8,9,10,11,12];
 const LEVELS = [
-  { id:1, title:"Level 1", desc:"Two notes going up: to perfect 5th", dir:"up", set:[1,2,3,4,5,7] },
-  { id:2, title:"Level 2", desc:"Two notes going up: to the octave",  dir:"up", set:[1,2,3,4,5,6,7,8,9,10,11,12] },
-  { id:3, title:"Level 3", desc:"Three notes in C major", key:"C major", set:[2,4,5,7,9,11,12],
-    names:{2:"D", 4:"E", 5:"F", 7:"G", 9:"A", 11:"B", 12:"high C"} },
-  { id:4, title:"Level 4", desc:"Three notes in C minor", key:"C minor", set:[2,3,5,7,8,10,12],
-    names:{2:"D", 3:"E♭", 5:"F", 7:"G", 8:"A♭", 10:"B♭", 12:"high C"} },
-  { id:5, title:"Level 5", desc:"Two notes going down: to perfect 5th", dir:"down", set:[1,2,3,4,5,7] },
-  { id:6, title:"Level 6", desc:"Two notes going down: to the octave",  dir:"down", set:[1,2,3,4,5,6,7,8,9,10,11,12] },
+  { id:1, title:"Level 1", desc:"Going up: major 2nd, perfect 4th, perfect 5th, octave", dir:"up", set:SHARED },
+  { id:2, title:"Level 2", desc:"Going up: add the major 3rd, 6th and 7th", dir:"up", set:MAJ },
+  { id:3, title:"Level 3", desc:"Three notes in C major", key:"C major", set:MAJ,
+    chord:[48,52,55,60,64], // open C chord
+    names:{2:"D", 4:"E", 5:"F", 7:"G", 9:"A", 11:"B", 12:"high C"},
+    degs:{2:"2", 4:"3", 5:"4", 7:"5", 9:"6", 11:"7", 12:"8"} },
+  { id:4, title:"Level 4", desc:"Going down: the major scale", dir:"down", set:MAJ },
+  { id:5, title:"Level 5", desc:"Going up: add the minor 3rd, 6th and 7th", dir:"up", set:MAJMIN },
+  { id:6, title:"Level 6", desc:"Three notes in C minor", key:"C minor", set:[2,3,5,7,8,10,12],
+    chord:[48,55,60,63,67], // C minor barre chord, 3rd fret
+    names:{2:"D", 3:"E♭", 5:"F", 7:"G", 8:"A♭", 10:"B♭", 12:"high C"},
+    degs:{2:"2", 3:"♭3", 5:"4", 7:"5", 8:"♭6", 10:"♭7", 12:"8"} },
+  { id:7, title:"Level 7", desc:"Going up: all 12, with the minor 2nd and tritone", dir:"up", set:ALL_IV },
+  { id:8, title:"Level 8", desc:"Going down: all 12", dir:"down", set:ALL_IV },
 ];
+const HEAR_Q = 15; // questions on a two-note level: lots of quick goes at a few sounds
 const TONIC = 48; // C on the A string, 3rd fret
 
 const TRIES = 3;
@@ -500,7 +513,7 @@ const TASK = (() => {
     out.tab = tab;
     const num = k => /^\d{1,3}$/.test(q.get(k) || "") ? +q.get(k) : null;
     const levelKey = { intervals:"level", find:"fLevel", play:"pLevel", ear:"eLevel" }[tab];
-    const max = { intervals:6, find:5, play:5, ear:5 }[tab];
+    const max = { intervals:LEVELS.length, find:5, play:5, ear:5 }[tab];
     const lv = num("level");
     if (levelKey && lv >= 1 && lv <= max) out[levelKey] = lv;
     if (tab === "licks") {
@@ -576,6 +589,24 @@ function playSeq(ms) {
     }
   });
 }
+// Key levels: strum the key's chord and let it ring, damp it, then the three notes
+function playKeyQ() {
+  audio(); stopAll();
+  const t = ctx.currentTime + 0.05, gap = 2.0;
+  level.chord.forEach((m, i) => {
+    const g = playNote(m, t + i * 0.035);
+    g.gain.setValueAtTime(0.32, t + i * 0.035); g.gain.setValueAtTime(0.32, t + 1.6);
+    g.gain.linearRampToValueAtTime(0, t + 1.7);
+  });
+  seq.forEach((m, i) => {
+    const g = playNote(m, t + gap + i);
+    if (i < seq.length - 1) {
+      g.gain.setValueAtTime(0.55, t + gap + i + 0.94);
+      g.gain.linearRampToValueAtTime(0, t + gap + i + 1.0);
+    }
+  });
+}
+const playQ = () => level.key ? playKeyQ() : playSeq(seq);
 // Compare mode: any interval from the first note, same direction
 function playCompare(n) { playSeq([seq[0], seq[0] + (qdir === "down" ? -n : n)]); }
 
@@ -585,12 +616,11 @@ function show(id) { ["start", "test", "results"].forEach(s => $(s).hidden = s !=
 function renderStart() {
   renderLevels(); renderSongToggles();
   $("ivSub").textContent = level.key
-    ? `Listen to three notes in ${level.key}. The first is always C. Work out how far the second and third notes are from that C, and tap them in the order you hear them.`
+    ? `First you'll hear a ${level.key} chord, so your ear knows the key. Then three notes: the first is always C. Work out how far the second and third notes are from that C, and tap them in the order you hear them.`
     : `Listen to two notes going ${level.dir} and work out the jump between them.`;
   $("startHint").textContent = (level.key
-    ? "Ten questions, each with two notes from the scale picked at random."
-    : level.id === 1 ? "Every interval in the level comes up once, in a random order."
-    : `${QCOUNT(level.set)} intervals picked at random, so any of them can come up at any time, even more than once.`)
+    ? "Ten questions, each with two notes from the scale picked at random. The number on each answer is its place in the scale."
+    : `${HEAR_Q} questions picked at random, so any interval can come up at any time, even more than once.`)
     + " You get three tries at each one. There's no timer, so take as long as you like and replay as often as you need.";
 }
 
@@ -658,7 +688,7 @@ function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.fl
 
 function startTest() {
   audio();
-  queue = level.key ? randomPairs(level.set, 10) : questionOrder(level).map(n => [n]);
+  queue = level.key ? randomPairs(level.set, 10) : randomPicks(level.set, HEAR_Q).map(n => [n]);
   qi = 0; results = [];
   show("test");
   renderAnswers();
@@ -671,7 +701,7 @@ function renderAnswers() {
     const iv = INTERVALS.find(i => i.n === n);
     const b = document.createElement("button");
     b.className = "ans"; b.dataset.n = n;
-    const sub = level.key ? level.names[n] : `${n} fret${n > 1 ? "s" : ""}`;
+    const sub = level.key ? `${level.degs[n]} · ${level.names[n]}` : `${n} fret${n > 1 ? "s" : ""}`;
     b.innerHTML = `<b>${iv.name}<span class="frets">${sub}</span></b><div class="songs">${songsHtml(iv)}</div><span class="pick" hidden></span>`;
     b.onclick = () => level.key ? pickAnswer(n) : answer(n, b);
     $("answers").appendChild(b);
@@ -703,7 +733,7 @@ function nextQuestion() {
     $("seq").hidden = true;
     setMsg("", "Which interval is it?");
   }
-  playSeq(seq);
+  playQ();
 }
 
 function setMsg(cls, html) { $("msg").className = "msg " + cls; $("msg").innerHTML = html; }
@@ -746,6 +776,11 @@ function endQuestion(cls, text) {
 // ---------- Levels 3–4: two answers, both from the first note ----------
 const noteName = n => level.names[n];
 const both = q => `${name(q[0])} (${noteName(q[0])}), then ${name(q[1])} (${noteName(q[1])})`;
+// Shown once a key question is over, not marked: the jump from note 2 to note 3
+function jump(q) {
+  const d = q[1] - q[0], iv = name(Math.abs(d));
+  return `<br><span class="hint">From ${noteName(q[0])} to ${noteName(q[1])} is a ${iv.charAt(0).toLowerCase() + iv.slice(1)} going ${d > 0 ? "up" : "down"}.</span>`;
+}
 
 function pickAnswer(n) {
   if (done) { playCompare(n); return; }
@@ -767,7 +802,7 @@ function check() {
   ok.forEach((g, i) => { if (g && !locked[i]) { locked[i] = true; rec.tries[i] = attempt; } });
   if (ok[0] && ok[1]) {
     renderPicks();
-    return endQuestion("good", `Yes! ${both(q)}.`);
+    return endQuestion("good", `Yes! ${both(q)}.${jump(q)}`);
   }
   triesLeft--;
   if (triesLeft > 0) {
@@ -783,9 +818,9 @@ function check() {
   } else {
     picks = q.slice(); locked = [true, true]; wrongMarks = [];
     renderPicks();
-    endQuestion("bad", `It was ${both(q)}. Listen again…`);
+    endQuestion("bad", `It was ${both(q)}. Listen again…${jump(q)}`);
   }
-  playSeq(seq);
+  playQ();
 }
 
 // The C → ? → ? guide, and the "note 2" / "note 3" badges on the buttons
@@ -836,7 +871,7 @@ $("go").onclick = startTest;
 $("again").onclick = startTest;
 $("home").onclick = () => { renderStart(); show("start"); };
 $("quit").onclick = () => { stopAll(); renderStart(); show("start"); };
-$("replay").onclick = () => playSeq(seq);
+$("replay").onclick = () => playQ();
 $("next").onclick = () => { qi++; nextQuestion(); };
 $("songToggle").onclick = toggleSongs;
 renderStart();
