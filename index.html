@@ -242,7 +242,7 @@
   <section id="fStart">
     <div class="levels" id="fLevels"></div>
     <div class="card">
-      <p class="hint" style="margin:0">Level 1 has the four intervals from Hear level 1, each three times. Later levels pick 12 at random, so any interval can come up at any time. There's a new root each time. Any place on the neck with the right note counts. You get three tries at each one. There's no timer, so take as long as you like and replay as often as you need.</p>
+      <p class="hint" style="margin:0">Level 1 has the four intervals from Hear level 1, each three times. Level 2 adds the rest of the major scale. Later levels pick at random, so any interval can come up at any time. There's a new root each time. Any place on the neck with the right note counts. You get three tries at each one. There's no timer, so take as long as you like and replay as often as you need.</p>
       <p class="hint narrow-only">On a phone, turn it sideways for a bigger fretboard.</p>
     </div>
     <button class="big" id="fGo">Start the test</button>
@@ -513,7 +513,7 @@ const TASK = (() => {
     out.tab = tab;
     const num = k => /^\d{1,3}$/.test(q.get(k) || "") ? +q.get(k) : null;
     const levelKey = { intervals:"level", find:"fLevel", play:"pLevel", ear:"eLevel" }[tab];
-    const max = { intervals:LEVELS.length, find:5, play:5, ear:5 }[tab];
+    const max = { intervals:LEVELS.length, find:6, play:6, ear:6 }[tab]; // numbers, not .length: those lists come later in the file
     const lv = num("level");
     if (levelKey && lv >= 1 && lv <= max) out[levelKey] = lv;
     if (tab === "licks") {
@@ -1113,10 +1113,11 @@ const SNAMES = ["E", "B", "G", "D", "A", "E"];
 const STRING_NAME = ["high E", "B", "G", "D", "A", "low E"];
 const F_LEVELS = [
   { id:1, title:"Level 1", desc:"Root on the low E string: major 2nd, perfect 4th, perfect 5th, octave", strings:[5], set:SHARED },
-  { id:2, title:"Level 2", desc:"Root on the low E or A string: up to the octave", strings:[5,4], set:ALL12 },
-  { id:3, title:"Level 3", desc:"Root on the D string: shapes shift at the B string", strings:[3], set:ALL12 },
-  { id:4, title:"Level 4", desc:"Root on the G string: shapes shift at the B string", strings:[2], set:ALL12 },
-  { id:5, title:"Level 5", desc:"Root on any of the four lower strings", strings:[5,4,3,2], set:ALL12 },
+  { id:2, title:"Level 2", desc:"Root on the low E string: the major scale", strings:[5], set:MAJ },
+  { id:3, title:"Level 3", desc:"Root on the low E or A string: up to the octave", strings:[5,4], set:ALL12 },
+  { id:4, title:"Level 4", desc:"Root on the D string: shapes shift at the B string", strings:[3], set:ALL12 },
+  { id:5, title:"Level 5", desc:"Root on the G string: shapes shift at the B string", strings:[2], set:ALL12 },
+  { id:6, title:"Level 6", desc:"Root on any of the four lower strings", strings:[5,4,3,2], set:ALL12 },
 ];
 const DEG = { 0:"R", 1:"♭2", 2:"2", 3:"♭3", 4:"3", 5:"4", 6:"♭5", 7:"5", 8:"♭6", 9:"6", 10:"♭7", 11:"7", 12:"8" };
 const NF = 12; // frets 0–12 on the board
@@ -1415,10 +1416,11 @@ renderLearn();
 // shapes from each are different ones to learn (Matthew, 16/11/2026).
 const P_LEVELS = [
   { id:1, title:"Level 1", desc:"Root on the low E string: major 2nd, perfect 4th, perfect 5th, octave", strings:[5], set:SHARED },
-  { id:2, title:"Level 2", desc:"Root on the low E or A string: up to the octave", strings:[5,4], set:ALL12 },
-  { id:3, title:"Level 3", desc:"Root on the D string: shapes shift at the B string", strings:[3], set:ALL12 },
-  { id:4, title:"Level 4", desc:"Root on the G string: shapes shift at the B string", strings:[2], set:ALL12 },
-  { id:5, title:"Level 5", desc:"Root on any of the four lower strings", strings:[5,4,3,2], set:ALL12 },
+  { id:2, title:"Level 2", desc:"Root on the low E string: the major scale", strings:[5], set:MAJ },
+  { id:3, title:"Level 3", desc:"Root on the low E or A string: up to the octave", strings:[5,4], set:ALL12 },
+  { id:4, title:"Level 4", desc:"Root on the D string: shapes shift at the B string", strings:[3], set:ALL12 },
+  { id:5, title:"Level 5", desc:"Root on the G string: shapes shift at the B string", strings:[2], set:ALL12 },
+  { id:6, title:"Level 6", desc:"Root on any of the four lower strings", strings:[5,4,3,2], set:ALL12 },
 ];
 let pLevel = P_LEVELS.find(l => l.id === store.get("pLevel", 1)) || P_LEVELS[0];
 let pQueue = [], pi = 0, pRoot = null, pN = 0, pTries = TRIES, pResults = [];
@@ -1681,13 +1683,15 @@ renderPlayLevels();
 // so only the second note is found by ear. Matthew, 16/11/2026.
 const E_LEVELS = [
   { id:1, title:"Level 1", desc:"The root stays put: A on the low E string, fret 5", strings:[5], fixed:{ r:5, f:5 }, set:SHARED },
-  { id:2, title:"Level 2", desc:"The root moves along the low E string", strings:[5] },
-  { id:3, title:"Level 3", desc:"The root moves along the D string", strings:[3] },
-  { id:4, title:"Level 4", desc:"The root moves along the G string", strings:[2] },
-  { id:5, title:"Level 5", desc:"The root can be on any of the four lower strings", strings:[5,4,3,2] },
+  { id:2, title:"Level 2", desc:"The root stays put: A on the low E string, fret 5", strings:[5], fixed:{ r:5, f:5 }, set:MAJ },
+  { id:3, title:"Level 3", desc:"The root moves along the low E string", strings:[5] },
+  { id:4, title:"Level 4", desc:"The root moves along the D string", strings:[3] },
+  { id:5, title:"Level 5", desc:"The root moves along the G string", strings:[2] },
+  { id:6, title:"Level 6", desc:"The root can be on any of the four lower strings", strings:[5,4,3,2] },
 ];
 let eLevel = E_LEVELS.find(l => l.id === store.get("eLevel", 1)) || E_LEVELS[0];
-// Level 1 uses Hear level 1's four intervals (27/11/2026); the rest use all 12
+// Levels 1 and 2 use Hear's first two sets (27/11/2026): the four in both scales, then
+// the major scale, both from a fixed root. The rest use all 12.
 const eSet = () => eLevel.set || ALL12;
 let eQueue = [], ei = 0, eRoot = null, eN = 0, eTries = TRIES, eResults = [], eState = "off", eTimer = null;
 let eGotRoot = false;   // the student has played the root, so the next note is their answer
@@ -1702,7 +1706,7 @@ function renderEarLevels() {
   E_LEVELS.forEach(l => {
     const b = document.createElement("button");
     b.className = "level" + (l === eLevel ? " on" : "");
-    b.innerHTML = `<b>${l.title}</b><span>${l.desc} · ${l.set ? "major 2nd, perfect 4th, perfect 5th, octave" : "all 12 intervals"}, 12 questions at random</span>`;
+    b.innerHTML = `<b>${l.title}</b><span>${l.desc} · ${l.set === SHARED ? "major 2nd, perfect 4th, perfect 5th, octave" : l.set === MAJ ? "the major scale" : "all 12 intervals"}, 12 questions at random</span>`;
     b.onclick = () => { eLevel = l; store.set("eLevel", l.id); renderEarLevels(); };
     $("eLevels").appendChild(b);
   });
