@@ -242,7 +242,7 @@
   <section id="fStart">
     <div class="levels" id="fLevels"></div>
     <div class="card">
-      <p class="hint" style="margin:0">Level 1 has every interval once. Later levels pick 12 at random, so any interval can come up at any time. There's a new root each time. Any place on the neck with the right note counts. You get three tries at each one. There's no timer, so take as long as you like and replay as often as you need.</p>
+      <p class="hint" style="margin:0">Level 1 has the four intervals from Hear level 1, each three times. Later levels pick 12 at random, so any interval can come up at any time. There's a new root each time. Any place on the neck with the right note counts. You get three tries at each one. There's no timer, so take as long as you like and replay as often as you need.</p>
       <p class="hint narrow-only">On a phone, turn it sideways for a bigger fretboard.</p>
     </div>
     <button class="big" id="fGo">Start the test</button>
@@ -350,7 +350,7 @@
         <li>It doesn't tell you the interval. Play the root on your guitar, then the note you heard.</li>
         <li>It listens for the two notes in a row. When you get it, it moves on by itself.</li>
       </ol>
-      <p class="hint">Twelve intervals picked at random, up to an octave, so any of them can come up at any time. Three tries at each: after a wrong note it plays the two notes again. If you miss, it shows you the interval and where it is, and you play it to move on. No timer.</p>
+      <p class="hint">Twelve questions picked at random from the level's intervals, so any of them can come up at any time. Three tries at each: after a wrong note it plays the two notes again. If you miss, it shows you the interval and where it is, and you play it to move on. No timer.</p>
       <p class="hint" id="eMicStatus" hidden></p>
       <p class="hint">Allow the microphone when your browser asks. Tune up first: the app checks the exact note.</p>
     </div>
@@ -671,7 +671,17 @@ function randomPicks(set, count) {
   }
   return q;
 }
-const questionOrder = (lvl) => lvl.id === 1 ? shuffle(lvl.set.slice()) : randomPicks(lvl.set, QCOUNT(lvl.set));
+// Find level 1 has only Hear level 1's four intervals (27/11/2026), so it goes
+// through them three times, each round in a new order, never the same twice running.
+function rounds(set, n) {
+  const q = [];
+  for (let i = 0; i < n; i++) {
+    let r; do { r = shuffle(set.slice()); } while (q.length && set.length > 1 && r[0] === q[q.length - 1]);
+    q.push(...r);
+  }
+  return q;
+}
+const questionOrder = (lvl) => lvl.id === 1 ? rounds(lvl.set, 3) : randomPicks(lvl.set, QCOUNT(lvl.set));
 // Key levels after level 1: random pairs of two different notes
 function randomPairs(set, count) {
   return Array.from({ length: count }, () => { let a, b; do { a = set[Math.floor(Math.random() * set.length)]; b = set[Math.floor(Math.random() * set.length)]; } while (a === b); return [a, b]; });
@@ -1102,7 +1112,7 @@ const OPEN = [64, 59, 55, 50, 45, 40];
 const SNAMES = ["E", "B", "G", "D", "A", "E"];
 const STRING_NAME = ["high E", "B", "G", "D", "A", "low E"];
 const F_LEVELS = [
-  { id:1, title:"Level 1", desc:"Root on the low E string: up to a perfect 5th", strings:[5], set:[1,2,3,4,5,7] },
+  { id:1, title:"Level 1", desc:"Root on the low E string: major 2nd, perfect 4th, perfect 5th, octave", strings:[5], set:SHARED },
   { id:2, title:"Level 2", desc:"Root on the low E or A string: up to the octave", strings:[5,4], set:ALL12 },
   { id:3, title:"Level 3", desc:"Root on the D string: shapes shift at the B string", strings:[3], set:ALL12 },
   { id:4, title:"Level 4", desc:"Root on the G string: shapes shift at the B string", strings:[2], set:ALL12 },
@@ -1404,7 +1414,7 @@ renderLearn();
 // Play has its own levels: the D and G strings are separate here because the
 // shapes from each are different ones to learn (Matthew, 16/11/2026).
 const P_LEVELS = [
-  { id:1, title:"Level 1", desc:"Root on the low E string: up to a perfect 5th", strings:[5], set:[1,2,3,4,5,7] },
+  { id:1, title:"Level 1", desc:"Root on the low E string: major 2nd, perfect 4th, perfect 5th, octave", strings:[5], set:SHARED },
   { id:2, title:"Level 2", desc:"Root on the low E or A string: up to the octave", strings:[5,4], set:ALL12 },
   { id:3, title:"Level 3", desc:"Root on the D string: shapes shift at the B string", strings:[3], set:ALL12 },
   { id:4, title:"Level 4", desc:"Root on the G string: shapes shift at the B string", strings:[2], set:ALL12 },
@@ -1670,13 +1680,15 @@ renderPlayLevels();
 // intervals, because nothing gives the answer away. The root is always shown,
 // so only the second note is found by ear. Matthew, 16/11/2026.
 const E_LEVELS = [
-  { id:1, title:"Level 1", desc:"The root stays put: A on the low E string, fret 5", strings:[5], fixed:{ r:5, f:5 } },
+  { id:1, title:"Level 1", desc:"The root stays put: A on the low E string, fret 5", strings:[5], fixed:{ r:5, f:5 }, set:SHARED },
   { id:2, title:"Level 2", desc:"The root moves along the low E string", strings:[5] },
   { id:3, title:"Level 3", desc:"The root moves along the D string", strings:[3] },
   { id:4, title:"Level 4", desc:"The root moves along the G string", strings:[2] },
   { id:5, title:"Level 5", desc:"The root can be on any of the four lower strings", strings:[5,4,3,2] },
 ];
 let eLevel = E_LEVELS.find(l => l.id === store.get("eLevel", 1)) || E_LEVELS[0];
+// Level 1 uses Hear level 1's four intervals (27/11/2026); the rest use all 12
+const eSet = () => eLevel.set || ALL12;
 let eQueue = [], ei = 0, eRoot = null, eN = 0, eTries = TRIES, eResults = [], eState = "off", eTimer = null;
 let eGotRoot = false;   // the student has played the root, so the next note is their answer
 const eRootM = () => fPitch(eRoot.r, eRoot.f);
@@ -1690,7 +1702,7 @@ function renderEarLevels() {
   E_LEVELS.forEach(l => {
     const b = document.createElement("button");
     b.className = "level" + (l === eLevel ? " on" : "");
-    b.innerHTML = `<b>${l.title}</b><span>${l.desc} · 12 intervals at random</span>`;
+    b.innerHTML = `<b>${l.title}</b><span>${l.desc} · ${l.set ? "major 2nd, perfect 4th, perfect 5th, octave" : "all 12 intervals"}, 12 questions at random</span>`;
     b.onclick = () => { eLevel = l; store.set("eLevel", l.id); renderEarLevels(); };
     $("eLevels").appendChild(b);
   });
@@ -1728,7 +1740,7 @@ function ePlayPair() {
 
 async function eStartTest() {
   if (!(await ensureMic())) return;
-  eQueue = randomPicks(ALL12, 12); ei = 0; eResults = []; eRoot = null;
+  eQueue = randomPicks(eSet(), 12); ei = 0; eResults = []; eRoot = null;
   eShow("eTest");
   const left = () => MIC_SETTLE - (performance.now() - micAt);
   if (isWebKit && left() > 0) {
@@ -1822,7 +1834,7 @@ function eFinish() {
   const first = eResults.filter(r => r.tries === 1).length, got = eResults.filter(r => r.tries > 0).length;
   $("eScore").textContent = `${got} / ${eResults.length}`;
   $("eScoreNote").textContent = `${first} first time, ${got - first} after another try, ${eResults.length - got} to keep working on.`;
-  $("eBreakdown").innerHTML = breakdownRows(ALL12, eResults);
+  $("eBreakdown").innerHTML = breakdownRows(eSet(), eResults);
   eShow("eResults");
 }
 
