@@ -1477,11 +1477,46 @@ function pFeed(midi) {
 }
 
 // ---------- Microphone ----------
-// Safari, and every browser on an iPhone, reads about a semitone sharp for up
-// to 20 seconds after the mic opens (see the singing ladder), so it waits.
-const isWebKit = /Safari/.test(navigator.userAgent) && !/Chrome|Chromium|Edg|Firefox/.test(navigator.userAgent);
-const MIC_SETTLE = 20000;
-let micOn = false, micAt = 0, analyser = null, micBuf = null, micLast = 0;
+// Safari (and every iPhone browser) feeds the mic into Web Audio through a
+// 1-second buffer and plays any backlog 5% fast (about 85 cents sharp) until it
+// has caught up. Opening the mic briefly stalls the audio while the mic keeps
+// recording, so a backlog builds, which used to take about 20s to clear. A fresh
+// copy of the mic track starts with an empty buffer, so once the stall is over
+// (usually under a second) this swaps to one, and a watchdog does the same after
+// any later stall. Same fix as the Guitar Tuner, which worked on a real iPhone
+// (30/11/2026). Returns { ready(), stop() }; ready() is false until the swap.
+function freshMic(ctx, stream, node, onSwap) {
+  const ua = navigator.userAgent;
+  const webkit = /Safari/.test(ua) && !/Chrome|Chromium|Edg|CriOS|FxiOS|Firefox/.test(ua) || /iP(hone|ad|od)/.test(ua);
+  let track = stream.getAudioTracks()[0], src = null, timer = 0, ready = !webkit;
+  let clockAt = 0, clockCtx = 0, stallAt = 0, freshAt = 0;
+  const opened = performance.now();
+  const connect = t => {
+    const s = ctx.createMediaStreamSource(new MediaStream([t]));
+    s.connect(node);
+    if (src) src.disconnect();
+    src = s;
+  };
+  const freshen = now => {
+    if (track.readyState !== 'live') return;
+    const t = track.clone();
+    connect(t); track.stop(); track = t; freshAt = now;
+    if (onSwap) onSwap();
+  };
+  connect(track);
+  // compare the audio clock with the wall clock: if the audio fell behind, it stalled
+  if (webkit) timer = setInterval(() => {
+    const now = performance.now(), ct = ctx.currentTime;
+    if (clockAt && (ctx.state !== 'running' || (now - clockAt) / 1000 - (ct - clockCtx) > 0.06)) stallAt = now;
+    clockAt = now; clockCtx = ct;
+    if (!ready) {
+      if ((now - opened >= 700 && now - Math.max(stallAt, opened) >= 500) || now - opened >= 4000) { ready = true; freshen(now); }
+    } else if (stallAt > freshAt && now - stallAt >= 300 && now - freshAt >= 2000) freshen(now);
+  }, 100);
+  return { ready: () => ready, stop() { clearInterval(timer); if (src) src.disconnect(); track.stop(); } };
+}
+let micOn = false, micFeed = null, analyser = null, micBuf = null, micLast = 0;
+const micGettingReady = () => micOn && micFeed && !micFeed.ready();
 // One sensitivity setting for Play and By ear
 ["pGate", "eGate"].forEach(id => {
   $(id).value = store.get("pGate", 70);
@@ -1500,9 +1535,9 @@ async function ensureMic() {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true } });
     if (ctx.state === "suspended") await ctx.resume();
     analyser = ctx.createAnalyser(); analyser.fftSize = 4096;
-    ctx.createMediaStreamSource(stream).connect(analyser);
+    micFeed = freshMic(ctx, stream, analyser);
     micBuf = new Float32Array(analyser.fftSize);
-    micOn = true; micAt = performance.now();
+    micOn = true;
     requestAnimationFrame(micLoop);
     return true;
   } catch (e) {
@@ -1581,14 +1616,13 @@ async function pStartTest() {
   pQueue = shuffle(pLevel.set.slice()); pi = 0; pResults = [];
   pShow("pTest");
   $("pRootLine").innerHTML = `Root: <b>${noteOf(pRootM())}</b> <span class="progress">(${STRING_NAME[pRoot.r]} string, ${fretWord(pRoot.f)})</span>`;
-  const left = () => MIC_SETTLE - (performance.now() - micAt);
-  if (isWebKit && left() > 0) {
+  if (micGettingReady()) {
     pState = "settling"; $("pAsk").innerHTML = ""; $("pShape").hidden = true; pN = pQueue[0]; pDraw();
     const tick = () => {
       if (pState !== "settling") return;
-      if (left() <= 0) return pNextQ();
-      pMsg("", `Getting the microphone ready… ${Math.ceil(left() / 1000)}s<br><span class="progress">Safari hears notes a little sharp just after the mic opens. Find the root on your guitar while you wait.</span>`);
-      pTimer = setTimeout(tick, 250);
+      if (!micGettingReady()) return pNextQ();
+      pMsg("", "Getting the microphone ready…");
+      pTimer = setTimeout(tick, 100);
     };
     tick();
   } else pNextQ();
@@ -1746,14 +1780,13 @@ async function eStartTest() {
   if (!(await ensureMic())) return;
   eQueue = randomPicks(eSet(), 12); ei = 0; eResults = []; eRoot = null;
   eShow("eTest");
-  const left = () => MIC_SETTLE - (performance.now() - micAt);
-  if (isWebKit && left() > 0) {
+  if (micGettingReady()) {
     eState = "settling"; eRoot = ePickRoot(); eN = eQueue[0]; eDraw(); $("eSeq").innerHTML = ""; $("eShape").hidden = true;
     const tick = () => {
       if (eState !== "settling") return;
-      if (left() <= 0) return eNextQ(true);
-      eMsg("", `Getting the microphone ready… ${Math.ceil(left() / 1000)}s<br><span class="progress">Safari hears notes a little sharp just after the mic opens. Find the root on your guitar while you wait.</span>`);
-      eTimer = setTimeout(tick, 250);
+      if (!micGettingReady()) return eNextQ(true);
+      eMsg("", "Getting the microphone ready…");
+      eTimer = setTimeout(tick, 100);
     };
     tick();
   } else eNextQ();
@@ -1868,16 +1901,14 @@ function setTab(t) {
 }
 document.querySelectorAll(".tabs .pill").forEach(b => b.onclick = () => {
   setTab(b.dataset.tab);
-  // Open the mic as soon as Play is tapped, so Safari's settling time runs
-  // while the student reads and picks a level rather than after Start
+  // Open the mic as soon as Play is tapped, so Safari's mic is ready by Start
   if (b.dataset.tab === "play" || b.dataset.tab === "ear") ensureMic().then(ok => { if (ok) pMicStatusTick(); });
 });
 function pMicStatusTick() {
   const els = [$("pMicStatus"), $("eMicStatus")];
-  if (!micOn || !isWebKit) { els.forEach(el => el.hidden = true); return; }
-  const left = MIC_SETTLE - (performance.now() - micAt);
-  els.forEach(el => { el.hidden = left <= 0; el.textContent = `Microphone getting ready: ${Math.ceil(left / 1000)}s. Tune up and find your starting string while you wait.`; });
-  if (left > 0) setTimeout(pMicStatusTick, 500);
+  const busy = micGettingReady();
+  els.forEach(el => { el.hidden = !busy; el.textContent = 'Microphone getting ready…'; });
+  if (busy) setTimeout(pMicStatusTick, 200);
 }
 $("lGo").onclick = lStartRound;
 $("lAgain").onclick = lStartRound;
