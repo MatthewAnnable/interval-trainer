@@ -660,16 +660,24 @@ function toggleSongs() { store.set(songsKey(), !songsOn()); renderSongToggles();
 // Level 1 of each section has every interval once. Later levels pick at random
 // (10 questions, or 12 when the level has all 12 intervals) so any interval can
 // come up at any time: students found "one of each" got easier towards the end
-// (Matthew, 16/11/2026). Never the same one twice in a row.
+// (Matthew, 16/11/2026). Never the same one twice in a row, and no interval
+// more than twice in a test (04/12/2026: tests kept landing on the same three).
+// A small set with lots of questions (Hear L1/L2, By ear L1) is allowed just
+// enough repeats to fill the test: 4 intervals × 15 questions → up to 4 each.
 const QCOUNT = set => set.length >= 12 ? 12 : 10;
 function randomPicks(set, count) {
-  const q = [];
-  while (q.length < count) {
-    const n = set[Math.floor(Math.random() * set.length)];
-    if (q.length && q[q.length - 1] === n && set.length > 1) continue;
-    q.push(n);
+  const cap = Math.max(2, Math.ceil(count / set.length));
+  for (let attempt = 0; attempt < 200; attempt++) {
+    const q = [], used = {};
+    while (q.length < count) {
+      const ok = set.filter(n => (used[n] || 0) < cap && !(set.length > 1 && q.length && q[q.length - 1] === n));
+      if (!ok.length) break; // painted into a corner: start again
+      const n = ok[Math.floor(Math.random() * ok.length)];
+      used[n] = (used[n] || 0) + 1; q.push(n);
+    }
+    if (q.length === count) return q;
   }
-  return q;
+  return rounds(set, Math.ceil(count / set.length)).slice(0, count);
 }
 // Find level 1 has only Hear level 1's four intervals (27/11/2026), so it goes
 // through them three times, each round in a new order, never the same twice running.
@@ -684,7 +692,9 @@ function rounds(set, n) {
 const questionOrder = (lvl) => lvl.id === 1 ? rounds(lvl.set, 3) : randomPicks(lvl.set, QCOUNT(lvl.set));
 // Key levels after level 1: random pairs of two different notes
 function randomPairs(set, count) {
-  return Array.from({ length: count }, () => { let a, b; do { a = set[Math.floor(Math.random() * set.length)]; b = set[Math.floor(Math.random() * set.length)]; } while (a === b); return [a, b]; });
+  // same exact pair at most twice in a test (04/12/2026)
+  const used = {};
+  return Array.from({ length: count }, () => { let a, b, k, t = 0; do { a = set[Math.floor(Math.random() * set.length)]; b = set[Math.floor(Math.random() * set.length)]; k = a + "," + b; } while (a === b || ((used[k] || 0) >= 2 && ++t < 500)); used[k] = (used[k] || 0) + 1; return [a, b]; });
 }
 // Results table: one row per interval that came up, with how each one went
 function verdictCell(rs) {
