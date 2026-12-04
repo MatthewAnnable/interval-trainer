@@ -139,6 +139,8 @@
     .answers { grid-template-columns:1fr 1fr; }
     .ans { padding:10px 11px; }
   }
+  .keypick { margin:-4px 0 14px; }
+  .keypick .linkish { background:none; border:0; padding:4px 0; color:var(--mute); font:inherit; font-size:14px; text-decoration:underline; cursor:pointer; }
 </style>
 <meta name="theme-color" content="#141A17" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#E9F0E6" media="(prefers-color-scheme: light)">
@@ -164,6 +166,7 @@
   <!-- Start screen -->
   <section id="start">
     <div class="levels" id="levels"></div>
+    <div class="keypick" id="keyPick"></div>
     <div class="card">
       <p class="hint" id="startHint" style="margin:0"></p>
     </div>
@@ -237,12 +240,13 @@
 </div>
 
 <div id="findApp" hidden>
-  <p class="sub">The app plays the root, then a higher note. Find that second note on the fretboard and tap it. Then see the shape it makes from the root.</p>
+  <p class="sub" id="fSub"></p>
 
   <section id="fStart">
     <div class="levels" id="fLevels"></div>
+    <div class="keypick" id="fKeyPick"></div>
     <div class="card">
-      <p class="hint" style="margin:0">Level 1 has the four intervals from Hear level 1, each three times. Level 2 adds the rest of the major scale. Later levels pick at random, so any interval can come up at any time. Sing the second note back before you tap. There's a new root each time. Any place on the neck with the right note counts. You get three tries at each one. There's no timer, so take as long as you like and replay as often as you need.</p>
+      <p class="hint" style="margin:0">Work through the levels alongside Hear, Play and By ear: Level 1 in each, then Level 2, and so on. Levels 1–5 are in open position in a key. Sing the note back before you tap. Any place on the neck with the right note counts, and afterwards you'll see the nearest one. You get three tries at each one. There's no timer, so take as long as you like and replay as often as you need.</p>
       <p class="hint narrow-only">On a phone, turn it sideways for a bigger fretboard.</p>
     </div>
     <button class="big" id="fGo">Start the test</button>
@@ -281,18 +285,19 @@
 </div>
 
 <div id="playApp" hidden>
-  <p class="sub">The app shows and plays a root note. Play the interval it asks for on your guitar, above the root and within an octave. It listens through the microphone.</p>
+  <p class="sub">The app strums the key's chord and shows you where home is. Play the note it asks for on your guitar, above home and within an octave. It listens through the microphone.</p>
 
   <section id="pStart">
     <div class="levels" id="pLevels"></div>
+    <div class="keypick" id="pKeyPick"></div>
     <div class="card">
       <p style="margin:0 0 6px;font-weight:600">How it works</p>
       <ol class="hint" style="margin:0;padding-left:20px">
-        <li>The app plays one note, the root, and shows it on the fretboard.</li>
-        <li>It shows an interval, like "Play the Major 3rd". Play that note on your guitar, above the root.</li>
+        <li>The app strums the key's chord, plays the root, and shows it on the fretboard. (On the "notes in a key" levels it's just the chord, and the root is called home.)</li>
+        <li>It asks for a note, like "Play the Major 3rd". Play that note on your guitar, above the root.</li>
         <li>It listens. When you get it, it moves on to the next one by itself, so you can keep your hands on the guitar.</li>
       </ol>
-      <p class="hint">Play single notes and let each one ring. Three tries at each. If you miss, the app shows you where it is, and you play it to move on. Every interval in the level comes up once, all from the same root. No timer.</p>
+      <p class="hint">Play single notes and let each one ring. Three tries at each. If you miss, the app shows you where it is, and you play it to move on. Every interval in the level comes up once. No timer.</p>
       <p class="hint" id="pMicStatus" hidden></p>
       <p class="hint">Allow the microphone when your browser asks. Tune up first: the app checks the exact note.</p>
     </div>
@@ -339,14 +344,15 @@
 </div>
 
 <div id="earApp" hidden>
-  <p class="sub">The app plays two notes. Work out the jump by ear and play both notes on your guitar: the root, then the second note. It listens through the microphone.</p>
+  <p class="sub">The app strums the key's chord and plays two notes. Work out the jump by ear and play both notes on your guitar: the root, then the second note. On the "notes in a key" levels it plays just one note after the chord: play that one. It listens through the microphone.</p>
 
   <section id="eStart">
     <div class="levels" id="eLevels"></div>
+    <div class="keypick" id="eKeyPick"></div>
     <div class="card">
       <p style="margin:0 0 6px;font-weight:600">How it works</p>
       <ol class="hint" style="margin:0;padding-left:20px">
-        <li>The app shows the root on the fretboard and plays two notes: the root, then a higher note.</li>
+        <li>The app shows the root on the fretboard, strums the key's chord, and plays two notes: the root, then a higher note.</li>
         <li>It doesn't tell you the interval. Play the root on your guitar, then the note you heard.</li>
         <li>It listens for the two notes in a row. When you get it, it moves on by itself.</li>
       </ol>
@@ -470,30 +476,86 @@ const INTERVALS = [
 ];
 
 // One numbered path, easiest first, with no other settings to choose (Matthew, 03/11/2026).
-// Staged by the Learn tab's colours (27/11/2026): the intervals in both scales,
-// then the major-only ones (= the whole major scale), then the minor-only ones,
-// then the two in neither. Each key level comes straight after the scale it uses,
-// and going down starts once the major scale is in.
-// Key levels play a chord for the key, then three notes. Both answers are measured
-// from the first note (always the tonic), and the student taps them in the order heard.
+// Restaged 04/12/2026 so Hear, Find, Play and By ear share six levels a student
+// works across (Level 1 in every part, then Level 2…): intervals from the major
+// scale, notes in a major key, the minor scale, notes in a minor key, then all 12.
+// "Notes in a key" = strum the key's chord, play ONE scale note (no root before
+// it), name/find/play it, then hear it walk back home (functional ear training).
+// Going down and the three-note key levels are hidden for now (kept below), to
+// come back after a melodies stage.
 const SHARED = [2,5,7,12], MAJ = [2,4,5,7,9,11,12], MAJMIN = [2,3,4,5,7,8,9,10,11,12],
-  ALL_IV = [1,2,3,4,5,6,7,8,9,10,11,12];
+  ALL_IV = [1,2,3,4,5,6,7,8,9,10,11,12], MINSC = [2,3,5,7,8,10,12];
 const LEVELS = [
   { id:1, title:"Level 1", desc:"Going up: major 2nd, perfect 4th, perfect 5th, octave", dir:"up", set:SHARED },
   { id:2, title:"Level 2", desc:"Going up: add the major 3rd, 6th and 7th", dir:"up", set:MAJ },
-  { id:3, title:"Level 3", desc:"Three notes in C major", key:"C major", set:MAJ,
+  { id:3, title:"Level 3", desc:"Notes in a major key", inKey:true, mode:"maj", set:MAJ },
+  { id:4, title:"Level 4", desc:"Going up: add the minor 3rd, 6th and 7th", dir:"up", set:MAJMIN },
+  { id:5, title:"Level 5", desc:"Notes in a minor key", inKey:true, mode:"min", set:MINSC },
+  { id:6, title:"Level 6", desc:"Going up: all 12, with the minor 2nd and tritone", dir:"up", set:ALL_IV },
+  // Hidden (04/12/2026): not shown or linkable, kept for later
+  { id:7, hidden:true, title:"Three notes", desc:"Three notes in C major", key:"C major", set:MAJ,
     chord:[48,52,55,60,64], // open C chord
     names:{2:"D", 4:"E", 5:"F", 7:"G", 9:"A", 11:"B", 12:"high C"},
     degs:{2:"2", 4:"3", 5:"4", 7:"5", 9:"6", 11:"7", 12:"8"} },
-  { id:4, title:"Level 4", desc:"Going down: the major scale", dir:"down", set:MAJ },
-  { id:5, title:"Level 5", desc:"Going up: add the minor 3rd, 6th and 7th", dir:"up", set:MAJMIN },
-  { id:6, title:"Level 6", desc:"Three notes in C minor", key:"C minor", set:[2,3,5,7,8,10,12],
+  { id:8, hidden:true, title:"Going down", desc:"Going down: the major scale", dir:"down", set:MAJ },
+  { id:9, hidden:true, title:"Three notes", desc:"Three notes in C minor", key:"C minor", set:[2,3,5,7,8,10,12],
     chord:[48,55,60,63,67], // C minor barre chord, 3rd fret
     names:{2:"D", 3:"E♭", 5:"F", 7:"G", 8:"A♭", 10:"B♭", 12:"high C"},
     degs:{2:"2", 3:"♭3", 5:"4", 7:"5", 8:"♭6", 10:"♭7", 12:"8"} },
-  { id:7, title:"Level 7", desc:"Going up: all 12, with the minor 2nd and tritone", dir:"up", set:ALL_IV },
-  { id:8, title:"Level 8", desc:"Going down: all 12", dir:"down", set:ALL_IV },
+  { id:10, hidden:true, title:"Going down", desc:"Going down: all 12", dir:"down", set:ALL_IV },
 ];
+const SHOWN = LEVELS.filter(l => !l.hidden);
+
+// ---------- Keys (04/12/2026) ----------
+// Open-position keys: each home is the tonic as string (0 = high E … 5 = low E),
+// fret and MIDI note. G, E and E minor have two homes an octave apart, so students
+// learn the scale from both. Chords are the open shapes. C major and E minor are
+// the defaults; the others are behind a "Change key" link, for when Matthew sets one.
+const KEYS = {
+  C:  { name:"C major", homes:[{ r:4, f:3, m:48 }], chord:[48,52,55,60,64] },
+  G:  { name:"G major", homes:[{ r:5, f:3, m:43 }, { r:2, f:0, m:55 }], chord:[43,47,50,55,59,67] },
+  D:  { name:"D major", homes:[{ r:3, f:0, m:50 }], chord:[50,57,62,66] },
+  A:  { name:"A major", homes:[{ r:4, f:0, m:45 }], chord:[45,52,57,61,64] },
+  E:  { name:"E major", homes:[{ r:5, f:0, m:40 }, { r:3, f:2, m:52 }], chord:[40,47,52,56,59,64] },
+  Em: { name:"E minor", minor:true, homes:[{ r:5, f:0, m:40 }, { r:3, f:2, m:52 }], chord:[40,47,52,55,59,64] },
+  Am: { name:"A minor", minor:true, homes:[{ r:4, f:0, m:45 }], chord:[45,52,57,60,64] },
+  Dm: { name:"D minor", minor:true, homes:[{ r:3, f:0, m:50 }], chord:[50,57,62,65] },
+};
+const MAJ_KEYS = ["C", "G", "D", "A", "E"], MIN_KEYS = ["Em", "Am", "Dm"];
+// Level 6 (all 12, fretted): which strings the root can be on
+const STRING_SETS = {
+  EA:  { name:"low E or A string", strings:[5, 4] },
+  D:   { name:"D string", strings:[3] },
+  G:   { name:"G string", strings:[2] },
+  any: { name:"any of the four lower strings", strings:[5, 4, 3, 2] },
+};
+// part: h (Hear) | f (Find) | p (Play) | e (By ear). "fretted" = the old way:
+// root anywhere on the low E string, chord built from it (not offered in Hear).
+const keyStoreKey = (part, mode) => `key_${part}_${mode}`;
+function keyChoice(part, lvl) {
+  const opts = lvl.mode === "min" ? MIN_KEYS : MAJ_KEYS, v = store.get(keyStoreKey(part, lvl.mode), opts[0]);
+  return (v === "fretted" && part !== "h") || opts.includes(v) ? v : opts[0];
+}
+function stringChoice(part) { const v = store.get("str_" + part, "EA"); return STRING_SETS[v] ? v : "EA"; }
+// Scale steps from a note back home: 2, 3, 4 walk down to 1; 5 and up walk up to 8
+function walkHome(n, minor) {
+  const sc = minor ? [0, 2, 3, 5, 7, 8, 10, 12] : [0, 2, 4, 5, 7, 9, 11, 12], i = sc.indexOf(n);
+  return i < 0 ? [n] : i <= 3 ? sc.slice(0, i + 1).reverse() : sc.slice(i);
+}
+// The hidden "Change key" / "Change string" choice under a part's levels
+function renderPicker(id, part, lvl, onChange) {
+  const box = $(id);
+  if (!lvl.mode || (part === "h" && !lvl.inKey)) { box.innerHTML = ""; return; }
+  const strings = lvl.mode === "strings";
+  const opts = strings ? Object.keys(STRING_SETS) : (lvl.mode === "min" ? MIN_KEYS : MAJ_KEYS).concat(part === "h" ? [] : ["fretted"]);
+  const cur = strings ? stringChoice(part) : keyChoice(part, lvl);
+  const label = v => strings ? STRING_SETS[v].name : v === "fretted" ? "Fretted (root on the low E string)" : KEYS[v].name;
+  const open = box.dataset.open === "1";
+  box.innerHTML = `<button class="linkish">${strings ? "Change string" : "Change key"} ${open ? "▴" : "▾"}</button>` +
+    (open ? `<div class="row" style="margin-top:8px">${opts.map(v => `<button class="pill${v === cur ? " on" : ""}" data-v="${v}">${label(v)}</button>`).join("")}</div>` : "");
+  box.querySelector(".linkish").onclick = () => { box.dataset.open = open ? "" : "1"; onChange(); };
+  box.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { store.set(strings ? "str_" + part : keyStoreKey(part, lvl.mode), b.dataset.v); onChange(); });
+}
 const HEAR_Q = 15; // questions on a two-note level: lots of quick goes at a few sounds
 const TONIC = 48; // C on the A string, 3rd fret
 
@@ -513,9 +575,19 @@ const TASK = (() => {
     out.tab = tab;
     const num = k => /^\d{1,3}$/.test(q.get(k) || "") ? +q.get(k) : null;
     const levelKey = { intervals:"level", find:"fLevel", play:"pLevel", ear:"eLevel" }[tab];
-    const max = { intervals:LEVELS.length, find:6, play:6, ear:6 }[tab]; // numbers, not .length: those lists come later in the file
+    const max = { intervals:SHOWN.length, find:6, play:6, ear:6 }[tab]; // numbers, not .length: those lists come later in the file
     const lv = num("level");
     if (levelKey && lv >= 1 && lv <= max) out[levelKey] = lv;
+    // &key=G (or Em, fretted…) on levels 1–5, &strings=D (EA, D, G, any) on level 6
+    const part = { intervals:"h", find:"f", play:"p", ear:"e" }[tab];
+    if (part && out[levelKey]) {
+      const mode = tab === "intervals" ? { 3:"maj", 5:"min" }[lv] : lv <= 3 ? "maj" : lv <= 5 ? "min" : null;
+      const ok = (mode === "min" ? MIN_KEYS : MAJ_KEYS).concat(part === "h" ? [] : ["fretted"]);
+      const k = ok.find(x => x.toLowerCase() === (q.get("key") || "").toLowerCase());
+      if (mode && k) out[keyStoreKey(part, mode)] = k;
+      const st = Object.keys(STRING_SETS).find(x => x.toLowerCase() === (q.get("strings") || "").toLowerCase());
+      if (part !== "h" && lv === 6 && st) out["str_" + part] = st;
+    }
     if (tab === "licks") {
       if ([3, 4, 5, 6].includes(num("notes"))) out.lickLen = num("notes");
       if ([60, 75, 90].includes(num("bpm"))) out.bpm = num("bpm");
@@ -528,7 +600,8 @@ const store = {
   set(k, v) { if (k in TASK) { TASK[k] = v; return; } try { localStorage.setItem("iet-" + k, JSON.stringify(v)); } catch {} },
 };
 
-let level = LEVELS.find(l => l.id === store.get("level", 1)) || LEVELS[0];
+let level = SHOWN.find(l => l.id === store.get("level", 1)) || SHOWN[0];
+let hKey = KEYS.C; // the key on Hear levels 3 and 5
 // queue: one array of answers per question. seq: the notes played.
 // picks/locked: the key levels' two answers, in tap order, and which are confirmed right.
 let queue = [], qi = 0, seq = [], qdir = "up", triesLeft = TRIES, done = false, results = [];
@@ -589,6 +662,24 @@ function playSeq(ms) {
     }
   });
 }
+// Strum a chord (if any), damp it, then the notes `step` seconds apart, each damped
+// before the next (and the last too with dampLast, so the mic hears the student).
+// Returns how many seconds it takes.
+function playChordThen(chord, notes, { step = 1, dampLast = false } = {}) {
+  audio(); stopAll();
+  const t = ctx.currentTime + 0.05, gap = chord ? 2.0 : 0;
+  if (chord) chord.forEach((m, i) => {
+    const g = playNote(m, t + i * 0.035);
+    g.gain.setValueAtTime(0.32, t + i * 0.035); g.gain.setValueAtTime(0.32, t + 1.6);
+    g.gain.linearRampToValueAtTime(0, t + 1.7);
+  });
+  notes.forEach((m, i) => {
+    const at = t + gap + i * step, g = playNote(m, at);
+    if (i < notes.length - 1 || dampLast) { g.gain.setValueAtTime(0.55, at + step - 0.06); g.gain.linearRampToValueAtTime(0, at + step); }
+  });
+  return gap + notes.length * step;
+}
+const playWalk = (home, n, minor) => playChordThen(null, walkHome(n, minor).map(x => home + x), { step: 0.5 });
 // Key levels: strum the key's chord and let it ring, damp it, then the three notes
 function playKeyQ() {
   audio(); stopAll();
@@ -606,15 +697,24 @@ function playKeyQ() {
     }
   });
 }
-const playQ = () => level.key ? playKeyQ() : playSeq(seq);
-// Compare mode: any interval from the first note, same direction
-function playCompare(n) { playSeq([seq[0], seq[0] + (qdir === "down" ? -n : n)]); }
+let hHome = 48; // this question's home note on Hear levels 3 and 5
+const playQ = () => level.inKey ? playChordThen(hKey.chord, seq) : level.key ? playKeyQ() : playSeq(seq);
+// Compare mode: any interval from the first note, same direction; in a key, hear
+// that note walk home
+function playCompare(n) { if (level.inKey) return playWalk(hHome, n, level.mode === "min"); playSeq([seq[0], seq[0] + (qdir === "down" ? -n : n)]); }
 
 // ---------- Screens ----------
 function show(id) { ["start", "test", "results"].forEach(s => $(s).hidden = s !== id); }
 
 function renderStart() {
   renderLevels(); renderSongToggles();
+  renderPicker("keyPick", "h", level, renderStart);
+  if (level.inKey) {
+    const k = KEYS[keyChoice("h", level)];
+    $("ivSub").textContent = `First you'll hear a ${k.name} chord, so your ear knows where home is. Then one note from the scale, on its own. Work out which note of the scale it is. Afterwards you'll hear it walk back home.`;
+    $("startHint").textContent = "Twelve questions picked at random. The number on each answer is its place in the scale. Sing the note back before you answer, then sing your way home from it: that's what makes it stick. Three tries at each one. No timer.";
+    return;
+  }
   $("ivSub").textContent = level.key
     ? `First you'll hear a ${level.key} chord, so your ear knows the key. Then three notes: the first is always C. Work out how far the second and third notes are from that C, and tap them in the order you hear them.`
     : `Listen to two notes going ${level.dir} and work out the jump between them.`;
@@ -626,10 +726,11 @@ function renderStart() {
 
 function renderLevels() {
   $("levels").innerHTML = "";
-  LEVELS.forEach(l => {
+  SHOWN.forEach(l => {
     const b = document.createElement("button");
     b.className = "level" + (l === level ? " on" : "");
-    b.innerHTML = `<b>${l.title}</b><span>${l.desc} · ${l.set.length} ${l.key ? "notes" : "intervals"}</span>`;
+    const desc = l.inKey ? `Notes in ${KEYS[keyChoice("h", l)].name}` : l.desc;
+    b.innerHTML = `<b>${l.title}</b><span>${desc} · ${l.set.length} ${l.key || l.inKey ? "notes" : "intervals"}</span>`;
     b.onclick = () => { level = l; store.set("level", l.id); renderStart(); };
     $("levels").appendChild(b);
   });
@@ -648,8 +749,8 @@ function songsHtml(iv) {
 
 // Songs show by default on levels 1–2 and are hidden by default on 3–4,
 // where they're a hint for when a student is stuck. Each remembers its own choice.
-const songsKey = () => level.key ? "songsKey" : "songs";
-const songsOn = () => store.get(songsKey(), !level.key);
+const songsKey = () => level.key || level.inKey ? "songsKey" : "songs";
+const songsOn = () => store.get(songsKey(), !(level.key || level.inKey));
 function renderSongToggles() {
   const label = songsOn() ? "Hide songs" : "Show songs";
   $("songToggle").textContent = label;
@@ -701,20 +802,23 @@ function verdictCell(rs) {
   return rs.map(r => !r || r.tries == null ? '<span class="no">Skipped</span>' : r.tries === 0 ? '<span class="no">Missed</span>'
     : r.tries === 1 ? '<span class="ok">First try</span>' : `<span class="ok">Try ${r.tries}</span>`).join(", ");
 }
-const breakdownRows = (set, res) => INTERVALS.filter(i => set.includes(i.n) && res.some(x => x.n === i.n)).map(i =>
-  `<tr><td>${i.name}</td><td class="r">${verdictCell(res.filter(x => x.n === i.n))}</td></tr>`).join("");
+const breakdownRows = (set, res, label = n => name(n)) => INTERVALS.filter(i => set.includes(i.n) && res.some(x => x.n === i.n)).map(i =>
+  `<tr><td>${label(i.n)}</td><td class="r">${verdictCell(res.filter(x => x.n === i.n))}</td></tr>`).join("");
 
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
 function startTest() {
   audio();
-  queue = level.key ? randomPairs(level.set, 10) : randomPicks(level.set, HEAR_Q).map(n => [n]);
+  if (level.inKey) hKey = KEYS[keyChoice("h", level)];
+  queue = level.key ? randomPairs(level.set, 10) : randomPicks(level.set, level.inKey ? 12 : HEAR_Q).map(n => [n]);
   qi = 0; results = [];
   show("test");
   renderAnswers();
   nextQuestion();
 }
 
+// "6 · A": the note's place in the scale and its name in this key
+const hDeg = n => `${DEG[n]} · ${spell(hKey.homes[0].m, n)}`;
 function renderAnswers() {
   $("answers").innerHTML = "";
   level.set.forEach(n => {
@@ -722,7 +826,10 @@ function renderAnswers() {
     const b = document.createElement("button");
     b.className = "ans"; b.dataset.n = n;
     const sub = level.key ? `${level.degs[n]} · ${level.names[n]}` : `${n} fret${n > 1 ? "s" : ""}`;
-    b.innerHTML = `<b>${iv.name}<span class="frets">${sub}</span></b><div class="songs">${songsHtml(iv)}</div><span class="pick" hidden></span>`;
+    const head = level.inKey
+      ? `<b>${hDeg(n)}<span class="frets">${iv.name} from ${noteOf(hKey.homes[0].m)}</span></b>`
+      : `<b>${iv.name}<span class="frets">${sub}</span></b>`;
+    b.innerHTML = head + `<div class="songs">${songsHtml(iv)}</div><span class="pick" hidden></span>`;
     b.onclick = () => level.key ? pickAnswer(n) : answer(n, b);
     $("answers").appendChild(b);
   });
@@ -736,7 +843,14 @@ function nextQuestion() {
   $("next").hidden = true; $("compareHint").hidden = true;
   $("progress").textContent = `Question ${qi + 1} of ${queue.length}`;
   $("barFill").style.width = (qi / queue.length * 100) + "%";
-  if (level.key) {
+  if (level.inKey) {
+    qdir = "up";
+    hHome = hKey.homes[Math.floor(Math.random() * hKey.homes.length)].m;
+    seq = [hHome + q[0]];
+    document.querySelectorAll(".ans").forEach(b => { b.className = "ans"; b.disabled = false; });
+    $("seq").hidden = true;
+    setMsg("", "Sing the note back. Which note of the scale is it?");
+  } else if (level.key) {
     qdir = "up";
     seq = [TONIC, TONIC + q[0], TONIC + q[1]];
     picks = [null, null]; locked = [false, false]; wrongMarks = [];
@@ -763,22 +877,24 @@ function dots() { let h = '<span class="tries">'; for (let i = 0; i < TRIES; i++
 function answer(n, btn) {
   const target = queue[qi][0];
   if (done) { playCompare(n); return; } // compare mode once the question is over
+  const minor = level.mode === "min";
   if (n === target) {
     btn.classList.add("right");
     results.push({ n: target, dir: qdir, tries: TRIES - triesLeft + 1 });
-    endQuestion("good", `Yes, that's a ${name(target)}!`);
+    if (level.inKey) { endQuestion("good", `Yes, that's ${hDeg(target)}! Hear it walk home: ${walkHome(target, minor).map(x => DEG[x] === "R" ? "1" : DEG[x]).join(" → ")}`); playWalk(hHome, target, minor); }
+    else endQuestion("good", `Yes, that's a ${name(target)}!`);
     return;
   }
   triesLeft--;
   btn.classList.add("wrong"); btn.disabled = true;
   if (triesLeft > 0) {
     setMsg("bad", `Not quite. ${triesLeft} more ${triesLeft === 1 ? "try" : "tries"}. ${dots()}`);
-    playSeq(seq);
+    playQ();
   } else {
     document.querySelector(`.ans[data-n="${target}"]`).classList.add("right");
     results.push({ n: target, dir: qdir, tries: 0 });
-    endQuestion("bad", `It was a ${name(target)}. Listen again…`);
-    playSeq(seq);
+    if (level.inKey) { endQuestion("bad", `It was ${hDeg(target)}. Hear it walk home: ${walkHome(target, minor).map(x => DEG[x] === "R" ? "1" : DEG[x]).join(" → ")}`); playWalk(hHome, target, minor); }
+    else { endQuestion("bad", `It was a ${name(target)}. Listen again…`); playSeq(seq); }
   }
 }
 
@@ -787,7 +903,8 @@ function endQuestion(cls, text) {
   setMsg(cls, text);
   document.querySelectorAll(".ans").forEach(b => b.disabled = false);
   $("next").hidden = false; $("compareHint").hidden = false;
-  $("compareHint").textContent = level.key
+  $("compareHint").textContent = level.inKey ? "Tap any note to hear it walk home, so you can compare."
+    : level.key
     ? "Tap any interval to hear it from the C, so you can compare."
     : "Tap any interval to hear it from the same starting note, so you can compare.";
   $("next").textContent = qi + 1 >= queue.length ? "See my score →" : "Next →";
@@ -870,7 +987,7 @@ function finish() {
   const got = results.filter(r => r.tries > 0).length;
   $("score").textContent = `${got} / ${results.length}`;
   $("scoreNote").textContent = `${first} first time, ${got - first} after another try, ${results.length - got} to keep working on.`;
-  $("breakdown").innerHTML = breakdownRows(level.set, results);
+  $("breakdown").innerHTML = breakdownRows(level.set, results, level.inKey ? hDeg : undefined);
   show("results");
 }
 
@@ -1121,19 +1238,54 @@ const ALL12 = [1,2,3,4,5,6,7,8,9,10,11,12];
 const OPEN = [64, 59, 55, 50, 45, 40];
 const SNAMES = ["E", "B", "G", "D", "A", "E"];
 const STRING_NAME = ["high E", "B", "G", "D", "A", "low E"];
-const F_LEVELS = [
-  { id:1, title:"Level 1", desc:"Root on the low E string: major 2nd, perfect 4th, perfect 5th, octave", strings:[5], set:SHARED },
-  { id:2, title:"Level 2", desc:"Root on the low E string: the major scale", strings:[5], set:MAJ },
-  { id:3, title:"Level 3", desc:"Root on the low E or A string: up to the octave", strings:[5,4], set:ALL12 },
-  { id:4, title:"Level 4", desc:"Root on the D string: shapes shift at the B string", strings:[3], set:ALL12 },
-  { id:5, title:"Level 5", desc:"Root on the G string: shapes shift at the B string", strings:[2], set:ALL12 },
-  { id:6, title:"Level 6", desc:"Root on any of the four lower strings", strings:[5,4,3,2], set:ALL12 },
+// Find, Play and By ear share these six levels (04/12/2026), matching Hear's.
+// Levels 1–5 are in open position in a key (C major / E minor by default, others
+// and "fretted" behind Change key); level 6 is all 12, fretted (Change string).
+const FPE_LEVELS = [
+  { id:1, title:"Level 1", mode:"maj", set:SHARED, what:"major 2nd, perfect 4th, perfect 5th, octave" },
+  { id:2, title:"Level 2", mode:"maj", set:MAJ, what:"the major scale" },
+  { id:3, title:"Level 3", mode:"maj", set:MAJ, inKey:true },
+  { id:4, title:"Level 4", mode:"min", set:MINSC, what:"the minor scale" },
+  { id:5, title:"Level 5", mode:"min", set:MINSC, inKey:true },
+  { id:6, title:"Level 6", mode:"strings", set:ALL12 },
 ];
+const F_LEVELS = FPE_LEVELS, P_LEVELS = FPE_LEVELS, E_LEVELS = FPE_LEVELS;
+function fpeDesc(part, l) {
+  if (l.mode === "strings") return `All 12 intervals, fretted: root on the ${STRING_SETS[stringChoice(part)].name}`;
+  const k = keyChoice(part, l), fretted = k === "fretted";
+  if (l.inKey) return `Notes in ${fretted ? `a ${l.mode === "min" ? "minor" : "major"} key, fretted` : KEYS[k].name}: one note at a time, no root first`;
+  return `${fretted ? "Fretted, root on the low E string" : KEYS[k].name + ", open position"}: ${l.what}`;
+}
+// Where questions start from: open-position homes with the key's chord, a fretted
+// root on the low E string (chord built from it), or level 6's strings (no chord).
+// maxF: the highest fret the "nearest shape" may use (open position = frets 0–4).
+function setupFor(part, l) {
+  if (l.mode === "strings") return { strings: STRING_SETS[stringChoice(part)].strings, maxF: NF };
+  const k = keyChoice(part, l);
+  if (k === "fretted") return { strings: [5], minor: l.mode === "min", build: true, maxF: NF, name: `the ${l.mode === "min" ? "minor" : "major"} key` };
+  return { homes: KEYS[k].homes, chord: KEYS[k].chord, minor: !!KEYS[k].minor, maxF: 4, name: KEYS[k].name };
+}
+function pickHome(st, prev) {
+  if (st.homes) return { ...st.homes[Math.floor(Math.random() * st.homes.length)] };
+  for (let i = 0; i < 200; i++) {
+    const r = st.strings[Math.floor(Math.random() * st.strings.length)], f = 1 + Math.floor(Math.random() * 9);
+    if (prev && prev.r === r && prev.f === f) continue;
+    if (bestPos(r, f, 12)) return { r, f };
+  }
+  return { r: st.strings[0], f: 5 };
+}
+const chordFor = (st, m) => st.build ? [m, m + 7, m + 12, m + 12 + (st.minor ? 3 : 4), m + 19] : st.chord || null;
+const nearest = (st, root, n) => bestPos(root.r, root.f, n, st.maxF) || bestPos(root.r, root.f, n);
+const keyDeg = (homeM, n) => `${DEG[n]} · ${spell(homeM, n)}`;
+// Results rows in a key: "6 · A" (no note name when the fretted root moves around)
+const keyLabel = (l, st) => l.inKey ? n => DEG[n] + (st.homes ? " · " + spell(st.homes[0].m, n) : "") : undefined;
+const walkText = (n, minor) => walkHome(n, minor).map(x => x === 0 ? "1" : DEG[x]).join(" → ");
 const DEG = { 0:"R", 1:"♭2", 2:"2", 3:"♭3", 4:"3", 5:"4", 6:"♭5", 7:"5", 8:"♭6", 9:"6", 10:"♭7", 11:"7", 12:"8" };
 const NF = 12; // frets 0–12 on the board
 const fPitch = (r, f) => OPEN[r] + f;
 
 let fLevel = F_LEVELS.find(l => l.id === store.get("fLevel", 1)) || F_LEVELS[0];
+let fSet = null; // this test's setupFor()
 let fQueue = [], fi = 0, fRoot = null, fN = 0, fTries = TRIES, fDone = false, fResults = [], fMarks = [];
 
 // The nearest place for an interval from the root: fewest strings + frets moved
@@ -1218,24 +1370,21 @@ function renderFindLevels() {
   F_LEVELS.forEach(l => {
     const b = document.createElement("button");
     b.className = "level" + (l === fLevel ? " on" : "");
-    b.innerHTML = `<b>${l.title}</b><span>${l.desc} · ${l.set.length} intervals</span>`;
+    b.innerHTML = `<b>${l.title}</b><span>${fpeDesc("f", l)} · ${l.set.length} ${l.inKey ? "notes" : "intervals"}</span>`;
     b.onclick = () => { fLevel = l; store.set("fLevel", l.id); renderFindLevels(); };
     $("fLevels").appendChild(b);
   });
-}
-
-function pickRoot(n) {
-  for (let i = 0; i < 200; i++) {
-    const r = fLevel.strings[Math.floor(Math.random() * fLevel.strings.length)];
-    const f = 1 + Math.floor(Math.random() * 9); // frets 1–9
-    if (fRoot && fRoot.r === r && fRoot.f === f) continue;
-    if (bestPos(r, f, n)) return { r, f };
-  }
-  return { r: fLevel.strings[0], f: 5 };
+  renderPicker("fKeyPick", "f", fLevel, renderFindLevels);
+  $("fSub").textContent = fLevel.inKey
+    ? "The app strums the key's chord, then plays one note from the scale on its own. Find that note on the fretboard, between home and the octave above, and tap it. Then hear it walk back home."
+    : fLevel.mode === "strings"
+    ? "The app plays the root, then a higher note. Find that second note on the fretboard and tap it. Then see the shape it makes from the root."
+    : "The app strums the key's chord, then plays the root and a higher note. Find that second note on the fretboard and tap it. Then see the shape it makes from the root.";
 }
 
 function fStartTest() {
   audio();
+  fSet = setupFor("f", fLevel);
   fQueue = questionOrder(fLevel);
   fi = 0; fResults = []; fRoot = null;
   fShow("fTest");
@@ -1245,48 +1394,65 @@ function fStartTest() {
 function fNextQ() {
   if (fi >= fQueue.length) return fFinish();
   fN = fQueue[fi];
-  fRoot = pickRoot(fN);
+  fRoot = pickHome(fSet, fRoot);
   fTries = TRIES; fDone = false; fMarks = [];
   $("fNext").hidden = true; $("fShape").hidden = true; $("fCompareHint").hidden = true;
   $("fProgress").textContent = `Question ${fi + 1} of ${fQueue.length}`;
   $("fBar").style.width = (fi / fQueue.length * 100) + "%";
-  $("fRootLine").innerHTML = `Root: <b>${noteOf(fPitch(fRoot.r, fRoot.f))}</b> <span class="progress">(${STRING_NAME[fRoot.r]} string, ${fretWord(fRoot.f)})</span>`;
-  fMsg("", "Listen, sing the second note back, then tap it on the fretboard.");
+  const where = `(${STRING_NAME[fRoot.r]} string, ${fretWord(fRoot.f)})`;
+  $("fRootLine").innerHTML = fLevel.inKey
+    ? `Home: <b>${noteOf(fPitch(fRoot.r, fRoot.f))}</b> <span class="progress">${where}${fSet.homes ? " · " + fSet.name : ""}</span>`
+    : `Root: <b>${noteOf(fPitch(fRoot.r, fRoot.f))}</b> <span class="progress">${where}${fSet.homes ? " · " + fSet.name : ""}</span>`;
+  fMsg("", fLevel.inKey ? "Listen, sing the note back, then tap it on the fretboard." : "Listen, sing the second note back, then tap it on the fretboard.");
   drawBoard();
   fPlay();
 }
-const fPlay = () => playSeq([fPitch(fRoot.r, fRoot.f), fPitch(fRoot.r, fRoot.f) + fN]);
+const fPlay = () => {
+  const m = fPitch(fRoot.r, fRoot.f);
+  playChordThen(chordFor(fSet, m), fLevel.inKey ? [m + fN] : [m, m + fN]);
+};
+const fName = n => fLevel.inKey ? keyDeg(fPitch(fRoot.r, fRoot.f), n) : `a ${name(n)}`;
 
 function fTap(r, f) {
   const rootM = fPitch(fRoot.r, fRoot.f), m = fPitch(r, f), n = m - rootM;
-  if (r === fRoot.r && f === fRoot.f) { if (!fDone) fMsg("", "That's the root. Find the second note."); return; }
+  if (r === fRoot.r && f === fRoot.f) { if (!fDone) fMsg("", fLevel.inKey ? "That's home. Find the note you heard." : "That's the root. Find the second note."); return; }
   // Compare mode once the question is over
   if (fDone) {
     fMarks = fMarks.filter(x => x.cls !== "compare");
     fMarks.push({ r, f, label: DEG[n] || "", cls: "compare" });
     drawBoard(fReveal);
-    $("fCompareHint").textContent = n > 0 && n <= 12 ? `That's a ${name(n)}.` : n <= 0 ? "That's not above the root." : "That's more than an octave up.";
+    $("fCompareHint").textContent = n > 0 && n <= 12 ? `That's ${fName(n)}.` : n <= 0 ? `That's not above ${fLevel.inKey ? "home" : "the root"}.` : "That's more than an octave up.";
     playSeq([rootM, m]);
     return;
   }
   if (fMarks.some(x => x.r === r && x.f === f)) return; // already tried there
+  const minor = !!fSet.minor;
   if (n === fN) {
     fMarks.push({ r, f, label: DEG[n], cls: "right" });
     fResults.push({ n: fN, tries: TRIES - fTries + 1 });
+    if (fLevel.inKey) { fEnd("good", `Yes, that's ${fName(fN)}! Hear it walk home: ${walkText(fN, minor)}`); playWalk(rootM, fN, minor); return; }
     return fEnd("good", `Yes, that's a ${name(fN)}!`);
+  }
+  // In a key there's no root to measure from, so the right note in the wrong
+  // octave costs no try (as in Play)
+  if (fLevel.inKey && n !== 0 && (((n - fN) % 12) + 12) % 12 === 0) {
+    fMsg("", `Right note, wrong octave. It's between home and the octave above. ${fDots()}`);
+    return;
   }
   fTries--;
   fMarks.push({ r, f, label: n > 0 && n <= 12 ? DEG[n] : "✗", cls: "wrong" });
-  const what = n < 0 ? "That's below the root. The second note is higher."
-    : n === 0 ? "That's the same note as the root."
+  const low = fLevel.inKey ? "home" : "the root";
+  const what = n < 0 ? `That's below ${low}. The note is higher.`
+    : n === 0 ? `That's the same note as ${low}.`
     : n > 12 ? "That's more than an octave up."
-    : `Not quite: that's a ${name(n)}.`;
+    : `Not quite: that's ${fName(n)}.`;
   if (fTries > 0) {
     drawBoard();
     fMsg("bad", `${what} ${fTries} more ${fTries === 1 ? "try" : "tries"}. ${fDots()}`);
     fPlay();
   } else {
     fResults.push({ n: fN, tries: 0 });
+    if (fLevel.inKey) { fEnd("bad", `${what} It was ${fName(fN)}. Hear it walk home: ${walkText(fN, minor)}`); playWalk(rootM, fN, minor); return; }
     fEnd("bad", `${what} It was a ${name(fN)}. Listen again…`);
     fPlay();
   }
@@ -1296,18 +1462,18 @@ function fTap(r, f) {
 let fReveal = null;
 function fEnd(cls, text) {
   fDone = true;
-  fReveal = bestPos(fRoot.r, fRoot.f, fN);
+  fReveal = nearest(fSet, fRoot, fN);
   if (!fMarks.some(x => x.r === fReveal.r && x.f === fReveal.f)) fMarks.push({ r: fReveal.r, f: fReveal.f, label: DEG[fN], cls: "shape" });
   const right = fMarks.find(x => x.cls === "right");
   const elsewhere = right && !(right.r === fReveal.r && right.f === fReveal.f);
   drawBoard(fReveal);
   fMsg(cls, text);
   const iv = INTERVALS.find(i => i.n === fN);
-  $("fShape").innerHTML = `<b>${iv.name}</b>: ${shapeText(fReveal)} from the root` +
+  $("fShape").innerHTML = (fLevel.inKey ? `<b>${fName(fN)}</b> (${iv.name.toLowerCase()}): ${shapeText(fReveal)} from home` : `<b>${iv.name}</b>: ${shapeText(fReveal)} from the root`) +
     (elsewhere ? `<div class="hint" style="margin-top:4px">Yours was right too. The orange dot is the nearest shape.</div>` : "") +
     `<div class="songs">${iv.songs.join("<br>")}</div>`;
   $("fShape").hidden = false; $("fCompareHint").hidden = false;
-  $("fCompareHint").textContent = "Tap any note to hear it after the root and see which interval it is.";
+  $("fCompareHint").textContent = fLevel.inKey ? "Tap any note to hear it after home and see which note of the scale it is." : "Tap any note to hear it after the root and see which interval it is.";
   $("fNext").hidden = false;
   $("fNext").textContent = fi + 1 >= fQueue.length ? "See my score →" : "Next →";
 }
@@ -1319,7 +1485,7 @@ function fFinish() {
   const got = fResults.filter(r => r.tries > 0).length;
   $("fScore").textContent = `${got} / ${fResults.length}`;
   $("fScoreNote").textContent = `${first} first time, ${got - first} after another try, ${fResults.length - got} to keep working on.`;
-  $("fBreakdown").innerHTML = breakdownRows(fLevel.set, fResults);
+  $("fBreakdown").innerHTML = breakdownRows(fLevel.set, fResults, keyLabel(fLevel, fSet));
   fShow("fResults");
 }
 
@@ -1424,15 +1590,8 @@ renderLearn();
 // marking that failed was for whole licks. Matthew, 13/11/2026.
 // Play has its own levels: the D and G strings are separate here because the
 // shapes from each are different ones to learn (Matthew, 16/11/2026).
-const P_LEVELS = [
-  { id:1, title:"Level 1", desc:"Root on the low E string: major 2nd, perfect 4th, perfect 5th, octave", strings:[5], set:SHARED },
-  { id:2, title:"Level 2", desc:"Root on the low E string: the major scale", strings:[5], set:MAJ },
-  { id:3, title:"Level 3", desc:"Root on the low E or A string: up to the octave", strings:[5,4], set:ALL12 },
-  { id:4, title:"Level 4", desc:"Root on the D string: shapes shift at the B string", strings:[3], set:ALL12 },
-  { id:5, title:"Level 5", desc:"Root on the G string: shapes shift at the B string", strings:[2], set:ALL12 },
-  { id:6, title:"Level 6", desc:"Root on any of the four lower strings", strings:[5,4,3,2], set:ALL12 },
-];
 let pLevel = P_LEVELS.find(l => l.id === store.get("pLevel", 1)) || P_LEVELS[0];
+let pSet = null;
 let pQueue = [], pi = 0, pRoot = null, pN = 0, pTries = TRIES, pResults = [];
 let pState = "off";   // off | settling | ask | practice | done
 let pTimer = null;
@@ -1586,11 +1745,10 @@ function micLoop(t) {
 }
 
 // ---------- Sound: the root, damped after a second so the mic hears the student ----------
+// In a key: the chord first (then the root, except on notes-in-a-key levels)
 function pPlayRoot() {
-  audio(); stopAll();
-  const t = ctx.currentTime + 0.05, g = playNote(pRootM(), t);
-  g.gain.setValueAtTime(0.55, t + 1.0); g.gain.linearRampToValueAtTime(0, t + 1.1);
-  micIgnoreUntil = performance.now() + 1400;
+  const dur = playChordThen(chordFor(pSet, pRootM()), pLevel.inKey ? [] : [pRootM()], { dampLast: true });
+  micIgnoreUntil = performance.now() + dur * 1000 + 400;
   pSeg.key = null; pSeg.frames = 0; pSeg.fired = false;
 }
 
@@ -1604,10 +1762,11 @@ function renderPlayLevels() {
   P_LEVELS.forEach(l => {
     const b = document.createElement("button");
     b.className = "level" + (l === pLevel ? " on" : "");
-    b.innerHTML = `<b>${l.title}</b><span>${l.desc} · ${l.set.length} intervals</span>`;
+    b.innerHTML = `<b>${l.title}</b><span>${fpeDesc("p", l)} · ${l.set.length} ${l.inKey ? "notes" : "intervals"}</span>`;
     b.onclick = () => { pLevel = l; store.set("pLevel", l.id); renderPlayLevels(); };
     $("pLevels").appendChild(b);
   });
+  renderPicker("pKeyPick", "p", pLevel, renderPlayLevels);
 }
 
 function pDraw(link) {
@@ -1617,15 +1776,15 @@ function pDraw(link) {
 
 async function pStartTest() {
   if (!(await ensureMic())) return;
-  // One root for the whole test, so the hand stays around it
-  const r = pLevel.strings[Math.floor(Math.random() * pLevel.strings.length)];
-  let f; do { f = 1 + Math.floor(Math.random() * 9); } while (pRoot && pRoot.r === r && pRoot.f === f);
-  pRoot = { r, f };
+  // One root for the whole test, so the hand stays around it (keys with two
+  // homes, like G and E minor, swap between them question by question)
+  pSet = setupFor("p", pLevel);
+  pRoot = pickHome(pSet, pRoot);
   // Every interval once on every level: the app names the interval, so a repeat
   // would only test the student's memory of the last one (Matthew, 16/11/2026)
   pQueue = shuffle(pLevel.set.slice()); pi = 0; pResults = [];
   pShow("pTest");
-  $("pRootLine").innerHTML = `Root: <b>${noteOf(pRootM())}</b> <span class="progress">(${STRING_NAME[pRoot.r]} string, ${fretWord(pRoot.f)})</span>`;
+  pRootLineDraw();
   if (micGettingReady()) {
     pState = "settling"; $("pAsk").innerHTML = ""; $("pShape").hidden = true; pN = pQueue[0]; pDraw();
     const tick = () => {
@@ -1642,19 +1801,29 @@ function pNextQ() {
   clearTimeout(pTimer);
   if (pi >= pQueue.length) return pFinish();
   pN = pQueue[pi]; pTries = TRIES; pState = "ask";
+  if (pSet.homes && pSet.homes.length > 1) { pRoot = pickHome(pSet); pRootLineDraw(); }
+  $("pRootBtn").textContent = pLevel.inKey ? "▶ Hear the chord" : pSet.homes || pSet.build ? "▶ Hear the chord and root" : "▶ Hear the root";
   $("pNext").hidden = true; $("pSkip").hidden = false; $("pShape").hidden = true;
   $("pProgress").textContent = `Interval ${pi + 1} of ${pQueue.length}`;
   $("pBar").style.width = (pi / pQueue.length * 100) + "%";
-  $("pAsk").innerHTML = `<span class="lchip">${DEG[pN]}</span><span>Play the <b>${name(pN)}</b> above ${noteOf(pRootM())}</span>`;
-  pMsg("", `<span class="listen"></span>That note was the root, ${noteOf(pRootM())}. Hear the ${name(pN)} in your head, then play it on your guitar. Listening…`);
+  if (pLevel.inKey) {
+    $("pAsk").innerHTML = `<span class="lchip">${DEG[pN]}</span><span>Play note <b>${DEG[pN]}</b> of ${pSet.homes ? pSet.name : "the key"}, above home (${noteOf(pRootM())})</span>`;
+    pMsg("", `<span class="listen"></span>That chord was home. Hear note ${DEG[pN]} of the scale in your head, then play it on your guitar. Listening…`);
+  } else {
+    $("pAsk").innerHTML = `<span class="lchip">${DEG[pN]}</span><span>Play the <b>${name(pN)}</b> above ${noteOf(pRootM())}</span>`;
+    pMsg("", `<span class="listen"></span>That note was the root, ${noteOf(pRootM())}. Hear the ${name(pN)} in your head, then play it on your guitar. Listening…`);
+  }
   pDraw();
   pPlayRoot();
 }
 
+function pRootLineDraw() {
+  $("pRootLine").innerHTML = `${pLevel.inKey ? "Home" : "Root"}: <b>${noteOf(pRootM())}</b> <span class="progress">(${STRING_NAME[pRoot.r]} string, ${fretWord(pRoot.f)})${pSet.homes ? " · " + pSet.name : ""}</span>`;
+}
 function pShowShape(note) {
-  const p = bestPos(pRoot.r, pRoot.f, pN), iv = INTERVALS.find(i => i.n === pN);
+  const p = nearest(pSet, pRoot, pN), iv = INTERVALS.find(i => i.n === pN);
   pDraw(p);
-  $("pShape").innerHTML = `<b>${iv.name}</b>: ${shapeFrom(pRoot, p)} from the root${note ? `<div class="hint" style="margin-top:4px">${note}</div>` : ""}<div class="songs">${iv.songs.join("<br>")}</div>`;
+  $("pShape").innerHTML = (pLevel.inKey ? `<b>${keyDeg(pRootM(), pN)}</b> (${iv.name.toLowerCase()}): ${shapeFrom(pRoot, p)} from home` : `<b>${iv.name}</b>: ${shapeFrom(pRoot, p)} from the root`) + `${note ? `<div class="hint" style="margin-top:4px">${note}</div>` : ""}<div class="songs">${iv.songs.join("<br>")}</div>`;
   $("pShape").hidden = false;
 }
 
@@ -1663,8 +1832,9 @@ function pRight() {
   if (pState !== "ask") return;
   pResults.push({ n: pN, tries: TRIES - pTries + 1 });
   pState = "done";
-  pMsg("good", `Yes, that's the ${name(pN)}!`);
+  pMsg("good", pLevel.inKey ? `Yes, that's ${keyDeg(pRootM(), pN)}! Hear it walk home: ${walkText(pN, !!pSet.minor)}` : `Yes, that's the ${name(pN)}!`);
   pShowShape("You might have played it somewhere else, which is fine. This is the nearest shape.");
+  if (pLevel.inKey) { const d = playWalk(pRootM(), pN, !!pSet.minor); return pAdvance(d * 1000 + 1200); }
   pAdvance(1800);
 }
 // Moves on by itself: the student's hands are on the guitar (Matthew, 16/11/2026)
@@ -1680,18 +1850,18 @@ function pWrong(m) {
   const n = m - pRootM();
   if (n === 0) return;                     // checking the root is fine
   if (((n - pN) % 12 + 12) % 12 === 0) {   // right note name, wrong octave: no try lost
-    pMsg("", `Right note, wrong octave. Find the one above the root, within an octave. ${pDots()}`);
+    pMsg("", `Right note, wrong octave. Find the one above ${pLevel.inKey ? "home" : "the root"}, within an octave. ${pDots()}`);
     return;
   }
   pTries--;
-  const what = n < 0 ? "That's below the root." : n > 12 ? "That's more than an octave up." : `That's a ${name(n)}.`;
+  const what = n < 0 ? `That's below ${pLevel.inKey ? "home" : "the root"}.` : n > 12 ? "That's more than an octave up." : pLevel.inKey ? `That's ${keyDeg(pRootM(), n)}.` : `That's a ${name(n)}.`;
   if (pTries > 0) {
     pMsg("bad", `${what} ${pTries} more ${pTries === 1 ? "try" : "tries"}. ${pDots()}`);
     return;
   }
   pResults.push({ n: pN, tries: 0 });
   pState = "practice";
-  pMsg("bad", `${what} Here's where the ${name(pN)} is. Play it to move on.`);
+  pMsg("bad", `${what} Here's where ${pLevel.inKey ? "note " + DEG[pN] : "the " + name(pN)} is. Play it to move on.`);
   pShowShape();
   $("pSkip").hidden = false;
   audio(); stopAll();
@@ -1706,7 +1876,7 @@ function pFinish() {
   const first = pResults.filter(r => r.tries === 1).length, got = pResults.filter(r => r.tries > 0).length;
   $("pScore").textContent = `${got} / ${pResults.length}`;
   $("pScoreNote").textContent = `${first} first time, ${got - first} after another try, ${pResults.length - got} to keep working on.`;
-  $("pBreakdown").innerHTML = breakdownRows(pLevel.set, pResults);
+  $("pBreakdown").innerHTML = breakdownRows(pLevel.set, pResults, keyLabel(pLevel, pSet));
   pShow("pResults");
 }
 
@@ -1725,18 +1895,11 @@ renderPlayLevels();
 // student plays both on the guitar and the mic listens for the pair. Random
 // intervals, because nothing gives the answer away. The root is always shown,
 // so only the second note is found by ear. Matthew, 16/11/2026.
-const E_LEVELS = [
-  { id:1, title:"Level 1", desc:"The root stays put: A on the low E string, fret 5", strings:[5], fixed:{ r:5, f:5 }, set:SHARED },
-  { id:2, title:"Level 2", desc:"The root stays put: A on the low E string, fret 5", strings:[5], fixed:{ r:5, f:5 }, set:MAJ },
-  { id:3, title:"Level 3", desc:"The root moves along the low E string", strings:[5] },
-  { id:4, title:"Level 4", desc:"The root moves along the D string", strings:[3] },
-  { id:5, title:"Level 5", desc:"The root moves along the G string", strings:[2] },
-  { id:6, title:"Level 6", desc:"The root can be on any of the four lower strings", strings:[5,4,3,2] },
-];
 let eLevel = E_LEVELS.find(l => l.id === store.get("eLevel", 1)) || E_LEVELS[0];
-// Levels 1 and 2 use Hear's first two sets (27/11/2026): the four in both scales, then
-// the major scale, both from a fixed root. The rest use all 12.
-const eSet = () => eLevel.set || ALL12;
+// Levels as Find and Play (04/12/2026). On notes-in-a-key levels there's no root:
+// the chord, then one note, and the student plays just that note.
+let eSetup = null;
+const eSet = () => eLevel.set;
 let eQueue = [], ei = 0, eRoot = null, eN = 0, eTries = TRIES, eResults = [], eState = "off", eTimer = null;
 let eGotRoot = false;   // the student has played the root, so the next note is their answer
 const eRootM = () => fPitch(eRoot.r, eRoot.f);
@@ -1750,24 +1913,18 @@ function renderEarLevels() {
   E_LEVELS.forEach(l => {
     const b = document.createElement("button");
     b.className = "level" + (l === eLevel ? " on" : "");
-    b.innerHTML = `<b>${l.title}</b><span>${l.desc} · ${l.set === SHARED ? "major 2nd, perfect 4th, perfect 5th, octave" : l.set === MAJ ? "the major scale" : "all 12 intervals"}, 12 questions at random</span>`;
+    b.innerHTML = `<b>${l.title}</b><span>${fpeDesc("e", l)} · 12 questions at random</span>`;
     b.onclick = () => { eLevel = l; store.set("eLevel", l.id); renderEarLevels(); };
     $("eLevels").appendChild(b);
   });
+  renderPicker("eKeyPick", "e", eLevel, renderEarLevels);
 }
 
-function ePickRoot() {
-  if (eLevel.fixed) return { ...eLevel.fixed };
-  for (let i = 0; i < 200; i++) {
-    const r = eLevel.strings[Math.floor(Math.random() * eLevel.strings.length)], f = 1 + Math.floor(Math.random() * 9);
-    if (eRoot && eRoot.r === r && eRoot.f === f) continue;
-    if (bestPos(r, f, 12)) return { r, f };
-  }
-  return { r: eLevel.strings[0], f: 5 };
-}
+const ePickRoot = () => pickHome(eSetup, eRoot);
 
 // The root → ? guide: green once the app has heard each note
 function eRenderSeq(second) {
+  if (eLevel.inKey) { $("eSeq").innerHTML = `<span class="key">You play:</span><span class="nt ${second ? "ok" : "next"}">${second || "?"}</span>`; return; }
   $("eSeq").innerHTML = `<span class="key">You play:</span><span class="nt ${eGotRoot ? "ok" : "next"}">${noteOf(eRootM())}</span>→<span class="nt ${second ? "ok" : eGotRoot ? "next" : ""}">${second || "?"}</span>`;
 }
 function eDraw(link) {
@@ -1776,18 +1933,15 @@ function eDraw(link) {
 }
 // Root then the second note, a second apart; the mic ignores them
 function ePlayPair() {
-  audio(); stopAll();
-  const t = ctx.currentTime + 0.05;
-  [eRootM(), eRootM() + eN].forEach((m, i) => {
-    const g = playNote(m, t + i);
-    g.gain.setValueAtTime(0.55, t + i + 0.94); g.gain.linearRampToValueAtTime(0, t + i + 1.0);
-  });
-  micIgnoreUntil = performance.now() + 2300;
+  const m = eRootM();
+  const dur = playChordThen(chordFor(eSetup, m), eLevel.inKey ? [m + eN] : [m, m + eN], { dampLast: true });
+  micIgnoreUntil = performance.now() + dur * 1000 + 300;
   eSeg.key = null; eSeg.frames = 0; eSeg.fired = false;
 }
 
 async function eStartTest() {
   if (!(await ensureMic())) return;
+  eSetup = setupFor("e", eLevel);
   eQueue = randomPicks(eSet(), 12); ei = 0; eResults = []; eRoot = null;
   eShow("eTest");
   if (micGettingReady()) {
@@ -1810,9 +1964,11 @@ function eNextQ(keepRoot) {
   $("eShape").hidden = true; $("eSkip").hidden = false;
   $("eProgress").textContent = `Question ${ei + 1} of ${eQueue.length}`;
   $("eBar").style.width = (ei / eQueue.length * 100) + "%";
-  $("eRootLine").innerHTML = `Root: <b>${noteOf(eRootM())}</b> <span class="progress">(${STRING_NAME[eRoot.r]} string, ${fretWord(eRoot.f)})</span>`;
+  $("eRootLine").innerHTML = `${eLevel.inKey ? "Home" : "Root"}: <b>${noteOf(eRootM())}</b> <span class="progress">(${STRING_NAME[eRoot.r]} string, ${fretWord(eRoot.f)})${eSetup.homes ? " · " + eSetup.name : ""}</span>`;
   eRenderSeq();
-  eMsg("", `<span class="listen"></span>Listen to the two notes and sing the second one back. Then play the root, ${noteOf(eRootM())}, and the note you heard after it.`);
+  eMsg("", eLevel.inKey
+    ? `<span class="listen"></span>Listen to the chord and the note, and sing the note back. Then play it on your guitar, above home and within an octave.`
+    : `<span class="listen"></span>Listen to the two notes and sing the second one back. Then play the root, ${noteOf(eRootM())}, and the note you heard after it.`);
   eDraw();
   ePlayPair();
 }
@@ -1835,38 +1991,49 @@ function eFeed(midi) {
 
 function eNote(m) {
   const rootM = eRootM(), n = m - rootM;
+  const inKey = eLevel.inKey, minor = !!eSetup.minor, low = inKey ? "home" : "the root";
+  const said = k => inKey ? keyDeg(rootM, k) : `a ${name(k)}`;
   if (eState === "practice") { if (n === eN) { eMsg("good", "That's it."); eAdvance(1200); } return; }
   if (eState !== "ask") return;
-  if (n === 0) { eGotRoot = true; eRenderSeq(); eMsg("", "Got the root. Now the second note."); return; }
-  if (!eGotRoot) { eMsg("", `Start with the root, ${noteOf(rootM)}, then play the second note.`); return; }
+  if (n === 0) {
+    if (inKey) { eMsg("", `That's home. Play the note you heard. ${eDots()}`); return; }
+    eGotRoot = true; eRenderSeq(); eMsg("", "Got the root. Now the second note."); return;
+  }
+  if (!inKey && !eGotRoot) { eMsg("", `Start with the root, ${noteOf(rootM)}, then play the second note.`); return; }
   if (n === eN) {
     eResults.push({ n: eN, tries: TRIES - eTries + 1 });
     eRenderSeq(noteOf(m));
-    eMsg("good", `Yes! That was a ${name(eN)}. <span class="progress">${ei + 1 >= eQueue.length ? "Your score is coming…" : "Next one coming…"}</span>`);
+    const coming = `<span class="progress">${ei + 1 >= eQueue.length ? "Your score is coming…" : "Next one coming…"}</span>`;
     eShowShape();
+    if (inKey) {
+      eMsg("good", `Yes! That was ${said(eN)}. Hear it walk home: ${walkText(eN, minor)} ${coming}`);
+      const d = playWalk(rootM, eN, minor);
+      return eAdvance(d * 1000 + 1500);
+    }
+    eMsg("good", `Yes! That was ${said(eN)}. ${coming}`);
     return eAdvance(2200);
   }
-  if (((n - eN) % 12 + 12) % 12 === 0) { eMsg("", `Right note, wrong octave. Find the one above the root, within an octave. ${eDots()}`); return; }
+  if (((n - eN) % 12 + 12) % 12 === 0) { eMsg("", `Right note, wrong octave. Find the one above ${low}, within an octave. ${eDots()}`); return; }
   eTries--;
-  const what = n < 0 ? "That was below the root." : n > 12 ? "That was more than an octave up." : `That was a ${name(n)}.`;
+  const what = n < 0 ? `That was below ${low}.` : n > 12 ? "That was more than an octave up." : `That was ${said(n)}.`;
   eGotRoot = false;
   if (eTries > 0) {
     eRenderSeq();
-    eMsg("bad", `Not quite. ${what} Listen again, then play the root and the second note. ${eTries} more ${eTries === 1 ? "try" : "tries"}. ${eDots()}`);
+    eMsg("bad", `Not quite. ${what} Listen again, then play ${inKey ? "the note" : "the root and the second note"}. ${eTries} more ${eTries === 1 ? "try" : "tries"}. ${eDots()}`);
     setTimeout(() => { if (eState === "ask") ePlayPair(); }, 600);
     return;
   }
   eResults.push({ n: eN, tries: 0 });
   eState = "practice";
-  eMsg("bad", `${what} It was a ${name(eN)}. Here it is. Play the second note to move on.`);
+  eMsg("bad", `${what} It was ${said(eN)}. Here it is. Play ${inKey ? "it" : "the second note"} to move on.`);
   eShowShape();
   ePlayPair();
 }
 
 function eShowShape() {
-  const p = bestPos(eRoot.r, eRoot.f, eN), iv = INTERVALS.find(i => i.n === eN);
+  const p = nearest(eSetup, eRoot, eN), iv = INTERVALS.find(i => i.n === eN);
   eDraw(p);
-  $("eShape").innerHTML = `<b>${iv.name}</b>: ${shapeFrom(eRoot, p)} from the root<div class="songs">${iv.songs.join("<br>")}</div>`;
+  $("eShape").innerHTML = (eLevel.inKey ? `<b>${keyDeg(eRootM(), eN)}</b> (${iv.name.toLowerCase()}): ${shapeFrom(eRoot, p)} from home` : `<b>${iv.name}</b>: ${shapeFrom(eRoot, p)} from the root`) + `<div class="songs">${iv.songs.join("<br>")}</div>`;
   $("eShape").hidden = false;
 }
 // Moves on by itself: hands are on the guitar
@@ -1881,7 +2048,7 @@ function eFinish() {
   const first = eResults.filter(r => r.tries === 1).length, got = eResults.filter(r => r.tries > 0).length;
   $("eScore").textContent = `${got} / ${eResults.length}`;
   $("eScoreNote").textContent = `${first} first time, ${got - first} after another try, ${eResults.length - got} to keep working on.`;
-  $("eBreakdown").innerHTML = breakdownRows(eSet(), eResults);
+  $("eBreakdown").innerHTML = breakdownRows(eSet(), eResults, keyLabel(eLevel, eSetup));
   eShow("eResults");
 }
 
